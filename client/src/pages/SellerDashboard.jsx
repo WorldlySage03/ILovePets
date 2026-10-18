@@ -1,8 +1,15 @@
+<<<<<<< HEAD
 import { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../api';
 import { cities, speciesList, medicalOptions } from '../data/pets';
+=======
+import { useState } from 'react';
+import { Link, Navigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { pets, cities, speciesList, medicalOptions, formatPrice } from '../data/pets';
+>>>>>>> 2a2271198968af94cdeea52707f1f61b30ee26b6
 
 const inputClass =
   'w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-primary-600 focus:outline-none';
@@ -19,6 +26,7 @@ const emptyForm = {
   medical: [],
 };
 
+<<<<<<< HEAD
 const statusStyle = {
   pending: 'bg-amber-100 text-amber-800',
   approved: 'bg-green-100 text-green-800',
@@ -55,6 +63,17 @@ export default function SellerDashboard() {
       cancelled = true;
     };
   }, [user]);
+=======
+export default function SellerDashboard() {
+  const { user } = useAuth();
+
+  const [listings, setListings] = useState(() =>
+    pets.filter((pet) => pet.seller.id === user?.id)
+  );
+  const [form, setForm] = useState(emptyForm);
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+>>>>>>> 2a2271198968af94cdeea52707f1f61b30ee26b6
 
   if (!user) return <Navigate to="/login" />;
   if (user.role !== 'seller') return <Navigate to="/" />;
@@ -71,10 +90,16 @@ export default function SellerDashboard() {
     }
   }
 
+<<<<<<< HEAD
   async function handleSubmit(e) {
     e.preventDefault();
     setMessage('');
     setError('');
+=======
+  function handleSubmit(e) {
+    e.preventDefault();
+    setMessage('');
+>>>>>>> 2a2271198968af94cdeea52707f1f61b30ee26b6
 
     if (!form.name || !form.species || !form.breed || !form.age || !form.city || !form.description) {
       setError('Please fill in all fields.');
@@ -85,6 +110,7 @@ export default function SellerDashboard() {
       return;
     }
 
+<<<<<<< HEAD
     setSubmitting(true);
     try {
       const created = await api('/pets', {
@@ -113,6 +139,24 @@ export default function SellerDashboard() {
     } catch (err) {
       setError(err.message || 'Could not delete the listing.');
     }
+=======
+    // TODO: send to the backend (POST /api/pets). New listings wait for admin approval.
+    const newPet = {
+      ...form,
+      id: Date.now(),
+      price: form.type === 'sale' ? Number(form.price) : null,
+      seller: { id: user.id, name: user.name, phone: '' },
+      status: 'pending',
+    };
+    setListings([newPet, ...listings]);
+    setForm(emptyForm);
+    setError('');
+    setMessage('Listing submitted. It will appear publicly after admin approval.');
+  }
+
+  function handleDelete(id) {
+    setListings(listings.filter((pet) => pet.id !== id));
+>>>>>>> 2a2271198968af94cdeea52707f1f61b30ee26b6
   }
 
   return (
@@ -135,6 +179,7 @@ export default function SellerDashboard() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
+<<<<<<< HEAD
               {loading && (
                 <tr>
                   <td colSpan="5" className="px-4 py-8 text-center text-slate-500">
@@ -143,6 +188,9 @@ export default function SellerDashboard() {
                 </tr>
               )}
               {!loading && listings.length === 0 && (
+=======
+              {listings.length === 0 && (
+>>>>>>> 2a2271198968af94cdeea52707f1f61b30ee26b6
                 <tr>
                   <td colSpan="5" className="px-4 py-8 text-center text-slate-500">
                     You have no listings yet.
@@ -150,6 +198,7 @@ export default function SellerDashboard() {
                 </tr>
               )}
               {listings.map((pet) => (
+<<<<<<< HEAD
                 <tr key={pet._id}>
                   <td className="px-4 py-3">
                     {/* The public page only shows approved pets, so link only those */}
@@ -179,6 +228,21 @@ export default function SellerDashboard() {
                   <td className="px-4 py-3">
                     <button
                       onClick={() => handleDelete(pet._id)}
+=======
+                <tr key={pet.id}>
+                  <td className="px-4 py-3">
+                    <Link to={`/pets/${pet.id}`} className="font-medium text-slate-900 hover:text-primary-700">
+                      {pet.name}
+                    </Link>
+                    <p className="text-xs text-slate-500">{pet.species} &middot; {pet.city}</p>
+                  </td>
+                  <td className="px-4 py-3 capitalize">{pet.type}</td>
+                  <td className="px-4 py-3">{formatPrice(pet)}</td>
+                  <td className="px-4 py-3 capitalize">{pet.status}</td>
+                  <td className="px-4 py-3">
+                    <button
+                      onClick={() => handleDelete(pet.id)}
+>>>>>>> 2a2271198968af94cdeea52707f1f61b30ee26b6
                       className="rounded-md border border-red-300 px-3 py-1 text-xs text-red-700 hover:bg-red-50"
                     >
                       Delete
@@ -252,7 +316,10 @@ export default function SellerDashboard() {
             <div>
               <label className="mb-1 block text-sm font-medium text-slate-700">Photos</label>
               <input type="file" accept="image/*" multiple className="block w-full text-sm text-slate-600" />
+<<<<<<< HEAD
               <p className="mt-1 text-xs text-slate-500">Photo upload is coming soon.</p>
+=======
+>>>>>>> 2a2271198968af94cdeea52707f1f61b30ee26b6
             </div>
           </div>
 
@@ -273,15 +340,24 @@ export default function SellerDashboard() {
             </div>
           </div>
 
+<<<<<<< HEAD
           <button
             type="submit"
             disabled={submitting}
             className="rounded-md bg-primary-600 px-5 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-60"
           >
             {submitting ? 'Submitting...' : 'Submit for approval'}
+=======
+          <button type="submit" className="rounded-md bg-primary-600 px-5 py-2 text-sm font-medium text-white hover:bg-primary-700">
+            Submit for approval
+>>>>>>> 2a2271198968af94cdeea52707f1f61b30ee26b6
           </button>
         </form>
       </section>
     </div>
   );
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> 2a2271198968af94cdeea52707f1f61b30ee26b6

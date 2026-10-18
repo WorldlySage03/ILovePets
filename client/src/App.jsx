@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import { useEffect, useState } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
@@ -5,6 +6,13 @@ import { useAuth } from './context/AuthContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import ProtectedRoute from './components/ProtectedRoute';
+=======
+import { useState } from 'react';
+import { Routes, Route } from 'react-router-dom';
+
+import Navbar from './components/Navbar';
+import Footer from './components/Footer';
+>>>>>>> 2a2271198968af94cdeea52707f1f61b30ee26b6
 
 import Home from './pages/Home';
 import Pets from './pages/Pets';
@@ -16,6 +24,7 @@ import Favorites from './pages/Favorites';
 import SellerDashboard from './pages/SellerDashboard';
 import AdminDashboard from './pages/AdminDashboard';
 
+<<<<<<< HEAD
 function loadFavorites(key) {
   try {
     const saved = JSON.parse(localStorage.getItem(key));
@@ -46,6 +55,18 @@ export default function App() {
 
     setFavorites(next);
     localStorage.setItem(storageKey, JSON.stringify(next));
+=======
+export default function App() {
+  // ids of the pets the user has bookmarked
+  const [favorites, setFavorites] = useState([]);
+
+  function toggleFavorite(petId) {
+    if (favorites.includes(petId)) {
+      setFavorites(favorites.filter((id) => id !== petId));
+    } else {
+      setFavorites([...favorites, petId]);
+    }
+>>>>>>> 2a2271198968af94cdeea52707f1f61b30ee26b6
   }
 
   return (
@@ -59,6 +80,7 @@ export default function App() {
           <Route path="/report-stray" element={<ReportStray />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
+<<<<<<< HEAD
 
           <Route
             path="/favorites"
@@ -84,9 +106,18 @@ export default function App() {
               </ProtectedRoute>
             }
           />
+=======
+          <Route path="/favorites" element={<Favorites favorites={favorites} onToggleFavorite={toggleFavorite} />} />
+          <Route path="/seller" element={<SellerDashboard />} />
+          <Route path="/admin" element={<AdminDashboard />} />
+>>>>>>> 2a2271198968af94cdeea52707f1f61b30ee26b6
         </Routes>
       </main>
       <Footer />
     </div>
   );
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> 2a2271198968af94cdeea52707f1f61b30ee26b6

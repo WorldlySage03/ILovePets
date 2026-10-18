@@ -1,10 +1,15 @@
+<<<<<<< HEAD
 import { useEffect, useState } from 'react';
+=======
+import { useState } from 'react';
+>>>>>>> 2a2271198968af94cdeea52707f1f61b30ee26b6
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 const inputClass =
   'w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-primary-600 focus:outline-none';
 
+<<<<<<< HEAD
 function friendlyError(err) {
   switch (err.code) {
     case 'auth/invalid-credential':
@@ -22,10 +27,13 @@ function friendlyError(err) {
   }
 }
 
+=======
+>>>>>>> 2a2271198968af94cdeea52707f1f61b30ee26b6
 export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+<<<<<<< HEAD
   const [submitting, setSubmitting] = useState(false);
   const { user, login, loginWithGoogle } = useAuth();
   const navigate = useNavigate();
@@ -41,12 +49,20 @@ export default function Login() {
   async function handleSubmit(e) {
     e.preventDefault();
     setError('');
+=======
+  const { login } = useAuth();
+  const navigate = useNavigate();
+
+  function handleSubmit(e) {
+    e.preventDefault();
+>>>>>>> 2a2271198968af94cdeea52707f1f61b30ee26b6
 
     if (!email || !password) {
       setError('Please enter your email and password.');
       return;
     }
 
+<<<<<<< HEAD
     setSubmitting(true);
     try {
       await login(email, password);
@@ -65,6 +81,15 @@ export default function Login() {
     } catch (err) {
       setError(friendlyError(err));
       setSubmitting(false);
+=======
+    try {
+      const user = login(email);
+      if (user.role === 'seller') navigate('/seller');
+      else if (user.role === 'admin') navigate('/admin');
+      else navigate('/favorites');
+    } catch (err) {
+      setError(err.message);
+>>>>>>> 2a2271198968af94cdeea52707f1f61b30ee26b6
     }
   }
 
@@ -83,7 +108,10 @@ export default function Login() {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+<<<<<<< HEAD
               autoComplete="email"
+=======
+>>>>>>> 2a2271198968af94cdeea52707f1f61b30ee26b6
               className={inputClass}
             />
           </div>
@@ -94,11 +122,15 @@ export default function Login() {
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+<<<<<<< HEAD
               autoComplete="current-password"
+=======
+>>>>>>> 2a2271198968af94cdeea52707f1f61b30ee26b6
               className={inputClass}
             />
           </div>
 
+<<<<<<< HEAD
           <button
             type="submit"
             disabled={submitting}
@@ -123,13 +155,34 @@ export default function Login() {
           Continue with Google
         </button>
 
+=======
+          <button type="submit" className="w-full rounded-md bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700">
+            Log in
+          </button>
+        </form>
+
+>>>>>>> 2a2271198968af94cdeea52707f1f61b30ee26b6
         <p className="mt-5 text-center text-sm text-slate-600">
           Do not have an account?{' '}
           <Link to="/register" className="font-medium text-primary-700 hover:underline">
             Register
           </Link>
         </p>
+<<<<<<< HEAD
       </div>
     </div>
   );
 }
+=======
+
+        <div className="mt-5 rounded-md bg-slate-50 p-3 text-xs text-slate-600">
+          <p className="font-medium text-slate-700">Demo accounts (any password)</p>
+          <p>buyer@ilovepets.bd</p>
+          <p>seller@ilovepets.bd</p>
+          <p>admin@ilovepets.bd</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+>>>>>>> 2a2271198968af94cdeea52707f1f61b30ee26b6

@@ -1,8 +1,15 @@
+<<<<<<< HEAD
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import PetCard from '../components/PetCard';
 import { api } from '../api';
 import { cities, speciesList } from '../data/pets';
+=======
+import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import PetCard from '../components/PetCard';
+import { pets, cities, speciesList } from '../data/pets';
+>>>>>>> 2a2271198968af94cdeea52707f1f61b30ee26b6
 
 const inputClass =
   'w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-primary-600 focus:outline-none';
@@ -10,10 +17,13 @@ const inputClass =
 export default function Pets({ favorites, onToggleFavorite }) {
   const [searchParams] = useSearchParams();
 
+<<<<<<< HEAD
   const [pets, setPets] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+=======
+>>>>>>> 2a2271198968af94cdeea52707f1f61b30ee26b6
   const [search, setSearch] = useState(searchParams.get('q') || '');
   const [species, setSpecies] = useState('');
   const [city, setCity] = useState('');
@@ -21,6 +31,7 @@ export default function Pets({ favorites, onToggleFavorite }) {
   const [minPrice, setMinPrice] = useState('');
   const [maxPrice, setMaxPrice] = useState('');
 
+<<<<<<< HEAD
   // Load approved pets once from the API
   useEffect(() => {
     let cancelled = false;
@@ -42,6 +53,8 @@ export default function Pets({ favorites, onToggleFavorite }) {
     };
   }, []);
 
+=======
+>>>>>>> 2a2271198968af94cdeea52707f1f61b30ee26b6
   function resetFilters() {
     setSearch('');
     setSpecies('');
@@ -52,11 +65,17 @@ export default function Pets({ favorites, onToggleFavorite }) {
   }
 
   const filteredPets = pets.filter((pet) => {
+<<<<<<< HEAD
+=======
+    if (pet.status !== 'approved') return false;
+
+>>>>>>> 2a2271198968af94cdeea52707f1f61b30ee26b6
     const text = (pet.name + ' ' + pet.breed + ' ' + pet.description).toLowerCase();
     if (search && !text.includes(search.toLowerCase())) return false;
     if (species && pet.species !== species) return false;
     if (city && pet.city !== city) return false;
     if (type && pet.type !== type) return false;
+<<<<<<< HEAD
 
     // Adoption listings are free, so a price filter only applies to sale listings
     if (minPrice || maxPrice) {
@@ -64,6 +83,10 @@ export default function Pets({ favorites, onToggleFavorite }) {
       if (minPrice && pet.price < Number(minPrice)) return false;
       if (maxPrice && pet.price > Number(maxPrice)) return false;
     }
+=======
+    if (minPrice && (pet.price === null || pet.price < Number(minPrice))) return false;
+    if (maxPrice && (pet.price === null || pet.price > Number(maxPrice))) return false;
+>>>>>>> 2a2271198968af94cdeea52707f1f61b30ee26b6
     return true;
   });
 
@@ -149,6 +172,7 @@ export default function Pets({ favorites, onToggleFavorite }) {
 
         {/* results */}
         <div className="lg:col-span-3">
+<<<<<<< HEAD
           {loading ? (
             <p className="text-sm text-slate-600">Loading pets...</p>
           ) : error ? (
@@ -177,9 +201,31 @@ export default function Pets({ favorites, onToggleFavorite }) {
                 </div>
               )}
             </>
+=======
+          <p className="mb-4 text-sm text-slate-600">{filteredPets.length} pets found</p>
+          {filteredPets.length === 0 ? (
+            <div className="rounded-lg border border-dashed border-slate-300 bg-white px-6 py-12 text-center text-sm text-slate-500">
+              No pets match your filters.
+            </div>
+          ) : (
+            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+              {filteredPets.map((pet) => (
+                <PetCard
+                  key={pet.id}
+                  pet={pet}
+                  isFavorite={favorites.includes(pet.id)}
+                  onToggleFavorite={onToggleFavorite}
+                />
+              ))}
+            </div>
+>>>>>>> 2a2271198968af94cdeea52707f1f61b30ee26b6
           )}
         </div>
       </div>
     </div>
   );
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> 2a2271198968af94cdeea52707f1f61b30ee26b6

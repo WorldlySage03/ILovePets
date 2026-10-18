@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 const inputClass =
   'w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-primary-600 focus:outline-none';
 
+<<<<<<< HEAD
 // Accepts 01XXXXXXXXX or +8801XXXXXXXXX
 const bdPhone = /^(?:\+?88)?01[3-9]\d{8}$/;
 
@@ -25,6 +26,8 @@ function friendlyError(err) {
   }
 }
 
+=======
+>>>>>>> 2a2271198968af94cdeea52707f1f61b30ee26b6
 export default function Register() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -33,6 +36,7 @@ export default function Register() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
+<<<<<<< HEAD
   const [submitting, setSubmitting] = useState(false);
   const { register, loginWithGoogle } = useAuth();
   const navigate = useNavigate();
@@ -40,15 +44,25 @@ export default function Register() {
   async function handleSubmit(e) {
     e.preventDefault();
     setError('');
+=======
+  const { register } = useAuth();
+  const navigate = useNavigate();
+
+  function handleSubmit(e) {
+    e.preventDefault();
+>>>>>>> 2a2271198968af94cdeea52707f1f61b30ee26b6
 
     if (!name || !email || !phone || !password) {
       setError('Please fill in all fields.');
       return;
     }
+<<<<<<< HEAD
     if (!bdPhone.test(phone.replace(/[\s-]/g, ''))) {
       setError('Please enter a valid Bangladeshi mobile number (01XXXXXXXXX).');
       return;
     }
+=======
+>>>>>>> 2a2271198968af94cdeea52707f1f61b30ee26b6
     if (password.length < 6) {
       setError('Password must be at least 6 characters.');
       return;
@@ -58,6 +72,7 @@ export default function Register() {
       return;
     }
 
+<<<<<<< HEAD
     setSubmitting(true);
     try {
       const user = await register(
@@ -84,6 +99,10 @@ export default function Register() {
       setError(friendlyError(err));
       setSubmitting(false);
     }
+=======
+    const user = register(name, email, role);
+    navigate(user.role === 'seller' ? '/seller' : '/favorites');
+>>>>>>> 2a2271198968af94cdeea52707f1f61b30ee26b6
   }
 
   return (
@@ -99,12 +118,20 @@ export default function Register() {
 
           <div>
             <label className="mb-1 block text-sm font-medium text-slate-700">Full name</label>
+<<<<<<< HEAD
             <input type="text" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" className={inputClass} />
+=======
+            <input type="text" value={name} onChange={(e) => setName(e.target.value)} className={inputClass} />
+>>>>>>> 2a2271198968af94cdeea52707f1f61b30ee26b6
           </div>
 
           <div>
             <label className="mb-1 block text-sm font-medium text-slate-700">Email</label>
+<<<<<<< HEAD
             <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" className={inputClass} />
+=======
+            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={inputClass} />
+>>>>>>> 2a2271198968af94cdeea52707f1f61b30ee26b6
           </div>
 
           <div>
@@ -114,7 +141,10 @@ export default function Register() {
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="01XXXXXXXXX"
+<<<<<<< HEAD
               autoComplete="tel"
+=======
+>>>>>>> 2a2271198968af94cdeea52707f1f61b30ee26b6
               className={inputClass}
             />
           </div>
@@ -129,7 +159,11 @@ export default function Register() {
 
           <div>
             <label className="mb-1 block text-sm font-medium text-slate-700">Password</label>
+<<<<<<< HEAD
             <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" className={inputClass} />
+=======
+            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} className={inputClass} />
+>>>>>>> 2a2271198968af94cdeea52707f1f61b30ee26b6
           </div>
 
           <div>
@@ -138,11 +172,15 @@ export default function Register() {
               type="password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
+<<<<<<< HEAD
               autoComplete="new-password"
+=======
+>>>>>>> 2a2271198968af94cdeea52707f1f61b30ee26b6
               className={inputClass}
             />
           </div>
 
+<<<<<<< HEAD
           <button
             type="submit"
             disabled={submitting}
@@ -167,6 +205,13 @@ export default function Register() {
           Sign up with Google
         </button>
 
+=======
+          <button type="submit" className="w-full rounded-md bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700">
+            Create account
+          </button>
+        </form>
+
+>>>>>>> 2a2271198968af94cdeea52707f1f61b30ee26b6
         <p className="mt-5 text-center text-sm text-slate-600">
           Already have an account?{' '}
           <Link to="/login" className="font-medium text-primary-700 hover:underline">
@@ -176,4 +221,8 @@ export default function Register() {
       </div>
     </div>
   );
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> 2a2271198968af94cdeea52707f1f61b30ee26b6
