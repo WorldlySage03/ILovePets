@@ -1,0 +1,135 @@
+import { useState } from 'react';
+import { MapPin, Search, Users } from 'lucide-react';
+import { Avatar, Badge, Button, EmptyState, Input, PageHeader, Select, TBody, THead, Table, Td, Th } from '@/components/ui';
+import { useAuth } from '@/context/AuthContext';
+import { useToast } from '@/context/ToastContext';
+import useDocumentTitle from '@/hooks/useDocumentTitle';
+import { ROLES, ROLE_LABELS } from '@/config/constants';
+import { formatDate } from '@/utils/format';
+
+const roleOptions = Object.values(ROLES).map((role) => ({ value: role, label: ROLE_LABELS[role] }));
+
+export default function AdminUsersPage() {
+  useDocumentTitle('Manage users');
+  const { user: me, users, updateUser } = useAuth();
+  const toast = useToast();
+  const [query, setQuery] = useState('');
+  const [role, setRole] = useState('');
+
+  const term = query.trim().toLowerCase();
+  const visible = users
+    .filter((person) => !role || person.role === role)
+    .filter((person) => !term || `${person.name} ${person.email} ${person.phone}`.toLowerCase().includes(term))
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+  function handleRoleChange(person, nextRole) {
+    updateUser(person.id, { role: nextRole });
+    toast.success(`${person.name} is now ${ROLE_LABELS[nextRole]}.`);
+  }
+
+  function handleToggleStatus(person) {
+    const suspend = person.status !== 'suspended';
+    updateUser(person.id, { status: suspend ? 'suspended' : 'active' });
+    toast.success(suspend ? `${person.name} was suspended.` : `${person.name} was reactivated.`);
+  }
+
+  return (
+    <>
+      <PageHeader title="Users" description="Change roles and suspend accounts. You cannot change your own account here." />
+
+      <div className="mb-4 grid gap-3 sm:grid-cols-[1fr_14rem]">
+        <div className="relative">
+          <Input
+            type="search"
+            aria-label="Search users"
+            placeholder="Search name, email or phone"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            inputClassName="pl-9"
+          />
+          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" aria-hidden="true" />
+        </div>
+        <Select
+          aria-label="Filter by role"
+          value={role}
+          onChange={(event) => setRole(event.target.value)}
+          options={roleOptions}
+          placeholder="All roles"
+        />
+      </div>
+
+      {visible.length === 0 ? (
+        <EmptyState icon={Users} title="No users found" description="Try a different search or role." />
+      ) : (
+        <Table>
+          <THead>
+            <Th>User</Th>
+            <Th>Phone</Th>
+            <Th>Role</Th>
+            <Th>Location</Th>
+            <Th>Status</Th>
+            <Th>Joined</Th>
+            <Th className="text-right">Actions</Th>
+          </THead>
+          <TBody>
+            {visible.map((person) => {
+              const isMe = person.id === me.id;
+              const suspended = person.status === 'suspended';
+              return (
+                <tr key={person.id}>
+                  <Td>
+                    <div className="flex items-center gap-3">
+                      <Avatar name={person.name} size="sm" />
+                      <div className="min-w-0">
+                        <p className="font-medium text-slate-900">
+                          {person.name}
+                          {isMe && <span className="ml-1.5 text-xs font-normal text-slate-500">(you)</span>}
+                        </p>
+                        <p className="text-xs text-slate-500">{person.email}</p>
+                      </div>
+                    </div>
+                  </Td>
+                  <Td className="whitespace-nowrap">{person.phone}</Td>
+                  <Td>
+                    <Select
+                      aria-label={`Role for ${person.name}`}
+                      value={person.role}
+                      onChange={(event) => handleRoleChange(person, event.target.value)}
+                      options={roleOptions}
+                      disabled={isMe}
+                      selectClassName="min-w-[10rem]"
+                    />
+                  </Td>
+                  <Td className="whitespace-nowrap">
+                    {person.location ? (
+                      <span className="inline-flex items-center gap-1 text-slate-600">
+                        <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                        {person.location.city || 'Saved'}
+                      </span>
+                    ) : (
+                      <span className="text-slate-400">Not set</span>
+                    )}
+                  </Td>
+                  <Td>
+                    <Badge tone={suspended ? 'red' : 'green'}>{suspended ? 'Suspended' : 'Active'}</Badge>
+                  </Td>
+                  <Td className="whitespace-nowrap">{formatDate(person.createdAt)}</Td>
+                  <Td className="text-right">
+                    <Button
+                      size="sm"
+                      variant={suspended ? 'outline' : 'dangerOutline'}
+                      disabled={isMe}
+                      onClick={() => handleToggleStatus(person)}
+                    >
+                      {suspended ? 'Reactivate' : 'Suspend'}
+                    </Button>
+                  </Td>
+                </tr>
+              );
+            })}
+          </TBody>
+        </Table>
+      )}
+    </>
+  );
+}

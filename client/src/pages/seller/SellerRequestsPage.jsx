@@ -1,0 +1,112 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Inbox, MessageCircle } from 'lucide-react';
+import ListingTypeBadge from '@/components/pets/ListingTypeBadge';
+import RequestStatusBadge from '@/components/pets/RequestStatusBadge';
+import { Button, Card, EmptyState, PageHeader, SegmentedControl } from '@/components/ui';
+import { useAuth } from '@/context/AuthContext';
+import { useRequests } from '@/context/RequestsContext';
+import { useToast } from '@/context/ToastContext';
+import useDocumentTitle from '@/hooks/useDocumentTitle';
+import { REQUEST_STATUS } from '@/config/constants';
+import { ROUTES } from '@/config/routes';
+import { whatsappLink } from '@/utils/contact';
+import { formatDate } from '@/utils/format';
+
+export default function SellerRequestsPage() {
+  useDocumentTitle('Requests');
+  const { user } = useAuth();
+  const { requests, setRequestStatus } = useRequests();
+  const toast = useToast();
+  const [filter, setFilter] = useState('all');
+
+  const mine = requests.filter((item) => item.sellerId === user.id);
+  const count = (status) => mine.filter((item) => item.status === status).length;
+  const visible = filter === 'all' ? mine : mine.filter((item) => item.status === filter);
+
+  const options = [
+    { value: 'all', label: `All (${mine.length})` },
+    { value: REQUEST_STATUS.PENDING, label: `Pending (${count(REQUEST_STATUS.PENDING)})` },
+    { value: REQUEST_STATUS.APPROVED, label: `Approved (${count(REQUEST_STATUS.APPROVED)})` },
+    { value: REQUEST_STATUS.REJECTED, label: `Rejected (${count(REQUEST_STATUS.REJECTED)})` },
+  ];
+
+  function decide(item, status) {
+    setRequestStatus(item.id, status);
+    toast.success(
+      status === REQUEST_STATUS.APPROVED
+        ? `Approved ${item.applicantName}'s request for ${item.petName}.`
+        : `Rejected ${item.applicantName}'s request for ${item.petName}.`
+    );
+  }
+
+  return (
+    <>
+      <PageHeader
+        title="Requests"
+        description="Adoption and purchase requests for your pets. Approve a request to let the buyer contact you."
+      />
+
+      {mine.length === 0 ? (
+        <EmptyState icon={Inbox} title="No requests yet" description="Requests appear here when someone is interested in your pets." />
+      ) : (
+        <>
+          <SegmentedControl ariaLabel="Filter requests" options={options} value={filter} onChange={setFilter} className="mb-4" />
+
+          {visible.length === 0 ? (
+            <EmptyState title="Nothing in this view" description="Try another filter." />
+          ) : (
+            <ul className="space-y-4">
+              {visible.map((item) => (
+                <li key={item.id}>
+                  <Card>
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <p className="font-semibold text-slate-900">{item.applicantName}</p>
+                        <p className="mt-0.5 flex flex-wrap items-center gap-2 text-sm text-slate-500">
+                          wants
+                          <Link to={ROUTES.petDetails(item.petId)} className="font-medium text-primary-700 hover:underline">
+                            {item.petName}
+                          </Link>
+                          <ListingTypeBadge type={item.petListingType} />
+                          <span>· {formatDate(item.createdAt)}</span>
+                        </p>
+                      </div>
+                      <RequestStatusBadge status={item.status} />
+                    </div>
+
+                    <p className="mt-4 rounded-lg bg-slate-50 p-3 text-sm text-slate-700">{item.message}</p>
+
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      {item.status === REQUEST_STATUS.PENDING && (
+                        <>
+                          <Button size="sm" onClick={() => decide(item, REQUEST_STATUS.APPROVED)}>
+                            Approve
+                          </Button>
+                          <Button size="sm" variant="dangerOutline" onClick={() => decide(item, REQUEST_STATUS.REJECTED)}>
+                            Reject
+                          </Button>
+                        </>
+                      )}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        href={whatsappLink(
+                          item.applicantPhone,
+                          `Hello ${item.applicantName}, about your request for ${item.petName} on ILovePets.`
+                        )}
+                      >
+                        <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                        WhatsApp {item.applicantName.split(' ')[0]}
+                      </Button>
+                    </div>
+                  </Card>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+    </>
+  );
+}

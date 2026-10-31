@@ -1,44 +1,70 @@
 # ILovePets
 
-A pet adoption, buy/sell and street-animal rescue platform for Bangladesh.
+A unified pet adoption, buy/sell and street-animal rescue platform for Bangladesh.
+Course project, International Islamic University Chittagong (IIUC).
 
-## Repository layout
+Stack: React 18, Vite, React Router 6, Tailwind CSS 3, lucide-react.
+Planned backend: Node.js + Express, MongoDB Atlas (Mongoose), Firebase Authentication and Storage.
 
-```
-ILovePets/
-  client/     React + Tailwind CSS frontend (done)
-  server/     Express + MongoDB API (WIP)
-```
+## Status
 
-## Run the frontend
+Only the **frontend** (`client/`) is built. It runs entirely on mock data stored in the browser
+(`localStorage`), so it works without any backend. See `docs/FRONTEND_PLAN.md` for the full plan,
+route map, data models and the backend hand-off notes.
+
+## Run it
 
 ```bash
 cd client
 npm install
-npm run dev
+npm run dev        # http://localhost:5173
+npm run build      # production build
 ```
 
-Open http://localhost:5173.
+To reset the demo data, clear this site's storage in your browser (DevTools > Application > Local storage).
 
 ## Demo accounts
 
-The frontend uses mock data. Log in with any password using:
+Use the buttons on the login page, or log in with any password:
 
-| Role           | Email               |
-| -------------- | ------------------- |
-| Adopter/Buyer  | buyer@ilovepets.bd  |
-| Seller/Shelter | seller@ilovepets.bd |
-| Admin          | admin@ilovepets.bd  |
+| Role | Email |
+| --- | --- |
+| Adopter / Buyer | `buyer@ilovepets.bd` |
+| Seller / Shelter | `seller@ilovepets.bd` |
+| Admin | `admin@ilovepets.bd` |
 
-## Frontend structure
+The demo buyer's saved location is GEC Circle, Chattogram, so two rescue alerts (within 3 km) are waiting.
+
+## Main features
+
+- One listing model for **adoption** (free) and **sale** (BDT), with filters, search, sort and medical-record tags
+- **Favorites**, plus **adoption/purchase requests** that sellers approve or reject
+- **Stray reporting** with urgency, location, photo and a pending -> in progress -> rescued timeline
+- **Saved location + rescue alerts** for open reports within 3 km (GPS or city/area picker)
+- Role dashboards: buyer, seller (listing form, requests) and admin (moderation, users, rescue)
+- Responsive layout, accessible forms, no animations or gradients
+
+## Project structure
 
 ```
-client/src/
-  components/   Navbar, Footer, PetCard
-  pages/        Home, Pets, PetDetails, ReportStray, Login, Register,
-                Favorites, SellerDashboard, AdminDashboard
-  context/      AuthContext (mock login, replace with Firebase Auth)
-  data/         pets.js (mock data, replace with API calls)
-  App.jsx       Routes and favorites state
-  main.jsx      Entry point
+ILovePets/
+  docs/FRONTEND_PLAN.md
+  client/
+    src/
+      app/          AppProviders, AppRouter
+      config/       constants, routes, navigation
+      context/      Auth, UserLocation, Pets, Reports, Requests, Favorites, Notifications, Toast
+      hooks/        usePersistedState, useClickOutside, useDocumentTitle
+      utils/        formatting, geo, contact links, validators, image resize
+      data/         mock seed data
+      components/   ui, layout, common, pets, rescue, location, notifications
+      pages/        public, auth, account, buyer, seller, admin
 ```
+
+Imports use the `@/` alias (for example `@/components/ui`).
+
+## Connecting the backend later
+
+Pages only talk to the context hooks (`usePets`, `useReports`, `useAuth`, ...). Replace the mock storage
+inside those providers with API calls and Firebase Auth; the pages should not need to change.
+The mapping is in section 7 of `docs/FRONTEND_PLAN.md`.
