@@ -64,6 +64,7 @@ ILovePets/
 Imports use the `@/` alias (for example `@/components/ui`).
 
 ## Connecting the backend later
+Backend Done
 
 Pages only talk to the context hooks (`usePets`, `useReports`, `useAuth`, ...). Replace the mock storage
 inside those providers with API calls and Firebase Auth; the pages should not need to change.
