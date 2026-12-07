@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { PawPrint, SlidersHorizontal } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { LayoutGrid, Map as MapIcon, PawPrint, SlidersHorizontal } from 'lucide-react';
+import GeoapifyMap from '@/components/maps/GeoapifyMap';
 import PetCard from '@/components/pets/PetCard';
 import PetFilters from '@/components/pets/PetFilters';
 import { Button, EmptyState, PageHeader, Select } from '@/components/ui';
@@ -9,6 +10,7 @@ import { useUserLocation } from '@/context/UserLocationContext';
 import useDocumentTitle from '@/hooks/useDocumentTitle';
 import { getAreaCoords } from '@/data/locations';
 import { LISTING_TYPES, PAGE_SIZE } from '@/config/constants';
+import { ROUTES } from '@/config/routes';
 import { cn } from '@/utils/cn';
 import { distanceKm } from '@/utils/geo';
 
@@ -18,11 +20,13 @@ const priceOf = (pet) => (pet.listingType === LISTING_TYPES.SALE ? pet.price : 0
 // so searches can be shared and the back button works.
 export default function BrowsePetsPage() {
   useDocumentTitle('Browse pets');
+  const navigate = useNavigate();
   const { publicPets, fetchPets } = usePets();
   const { location } = useUserLocation();
   const [params, setParams] = useSearchParams();
   const [showFilters, setShowFilters] = useState(false);
   const [visible, setVisible] = useState(PAGE_SIZE);
+  const [view, setView] = useState('grid');
 
   useEffect(() => {
     fetchPets().catch(() => {});
@@ -129,30 +133,77 @@ export default function BrowsePetsPage() {
               <span className="font-semibold text-slate-900">{results.length}</span>{' '}
               {results.length === 1 ? 'pet' : 'pets'} found
             </p>
-            <Select
-              aria-label="Sort pets"
-              value={sort}
-              onChange={(event) => setFilter('sort', event.target.value === 'newest' ? '' : event.target.value)}
-              options={sortOptions}
-              selectClassName="sm:w-52"
-            />
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex rounded-lg bg-slate-100 p-1">
+                <button
+                  type="button"
+                  onClick={() => setView('grid')}
+                  className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium ${
+                    view === 'grid' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
+                  }`}
+                >
+                  <LayoutGrid className="h-4 w-4" aria-hidden="true" />
+                  Grid
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setView('map')}
+                  className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium ${
+                    view === 'map' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
+                  }`}
+                >
+                  <MapIcon className="h-4 w-4" aria-hidden="true" />
+                  Map
+                </button>
+              </div>
+              <Select
+                aria-label="Sort pets"
+                value={sort}
+                onChange={(event) => setFilter('sort', event.target.value === 'newest' ? '' : event.target.value)}
+                options={sortOptions}
+                selectClassName="sm:w-52"
+              />
+            </div>
           </div>
 
           {results.length > 0 ? (
-            <>
-              <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-                {results.slice(0, visible).map(({ pet, km }) => (
-                  <PetCard key={pet.id} pet={pet} distanceKm={km} />
-                ))}
-              </div>
-              {visible < results.length && (
-                <div className="mt-8 text-center">
-                  <Button variant="outline" size="lg" onClick={() => setVisible((count) => count + PAGE_SIZE)}>
-                    Show more pets
-                  </Button>
+            view === 'map' ? (
+              <GeoapifyMap
+                center={location ? { lat: location.lat, lng: location.lng } : undefined}
+                markers={results
+                  .map(({ pet }) => {
+                    const coords = pet.coords || getAreaCoords(pet.city, pet.area);
+                    if (!coords) return null;
+                    return {
+                      id: pet.id,
+                      lat: coords.lat,
+                      lng: coords.lng,
+                      title: pet.name,
+                      subtitle: `${pet.listingType === LISTING_TYPES.SALE ? `৳ ${Number(pet.price).toLocaleString('en-IN')}` : 'Free to adopt'} · ${pet.area}, ${pet.city}`,
+                      actionLabel: 'View pet',
+                      onOpen: () => navigate(ROUTES.petDetails(pet.id)),
+                      color: pet.listingType === LISTING_TYPES.ADOPTION ? '#17695f' : '#d97706',
+                    };
+                  })
+                  .filter(Boolean)}
+                className="h-[30rem] w-full rounded-xl border border-slate-200"
+              />
+            ) : (
+              <>
+                <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+                  {results.slice(0, visible).map(({ pet, km }) => (
+                    <PetCard key={pet.id} pet={pet} distanceKm={km} />
+                  ))}
                 </div>
-              )}
-            </>
+                {visible < results.length && (
+                  <div className="mt-8 text-center">
+                    <Button variant="outline" size="lg" onClick={() => setVisible((count) => count + PAGE_SIZE)}>
+                      Show more pets
+                    </Button>
+                  </div>
+                )}
+              </>
+            )
           ) : (
             <EmptyState
               icon={PawPrint}

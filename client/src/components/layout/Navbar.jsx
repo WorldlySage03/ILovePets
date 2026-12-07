@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { Heart, Menu, X } from 'lucide-react';
+import { Heart, Menu, MessageSquare, X } from 'lucide-react';
 import Logo from '@/components/common/Logo';
 import LocationChip from '@/components/location/LocationChip';
 import NotificationBell from '@/components/notifications/NotificationBell';
@@ -8,6 +8,7 @@ import UserMenu from './UserMenu';
 import { Button } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 import { useFavorites } from '@/context/FavoritesContext';
+import { useMessages } from '@/context/MessagesContext';
 import { publicNav } from '@/config/navigation';
 import { ROLES } from '@/config/constants';
 import { ROUTES, roleHome } from '@/config/routes';
@@ -22,6 +23,7 @@ const linkClass = ({ isActive }) =>
 export default function Navbar() {
   const { user } = useAuth();
   const { favoriteIds, loadFavoriteIds } = useFavorites();
+  const { unreadCount: unreadMessages } = useMessages();
   const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -50,6 +52,21 @@ export default function Navbar() {
           <LocationChip className="hidden md:inline-flex" />
 
           {user && <NotificationBell />}
+
+          {(user?.role === ROLES.BUYER || user?.role === ROLES.SELLER) && (
+            <Link
+              to={ROUTES.messages}
+              aria-label={`Messages (${unreadMessages} unread)`}
+              className="relative hidden h-10 w-10 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100 sm:flex"
+            >
+              <MessageSquare className="h-5 w-5" aria-hidden="true" />
+              {unreadMessages > 0 && (
+                <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-600 px-1 text-[10px] font-semibold text-white">
+                  {unreadMessages}
+                </span>
+              )}
+            </Link>
+          )}
 
           {user?.role === ROLES.BUYER && (
             <Link
@@ -101,6 +118,11 @@ export default function Navbar() {
               {user?.role === ROLES.BUYER && (
                 <NavLink to={ROUTES.buyer.favorites} className={linkClass}>
                   Saved pets ({favoriteIds.length})
+                </NavLink>
+              )}
+              {(user?.role === ROLES.BUYER || user?.role === ROLES.SELLER) && (
+                <NavLink to={ROUTES.messages} className={linkClass}>
+                  Messages {unreadMessages > 0 ? `(${unreadMessages})` : ''}
                 </NavLink>
               )}
               {user && (

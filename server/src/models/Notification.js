@@ -17,6 +17,7 @@ const notificationSchema = new mongoose.Schema(
         'requestUpdate',
         'listingUpdate',
         'favoriteUpdate',
+        'newMessage',
       ],
       required: true,
     },

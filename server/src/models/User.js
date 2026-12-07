@@ -36,6 +36,7 @@ const userSchema = new mongoose.Schema(
       nearbyRescue: { type: Boolean, default: true },
       requestUpdates: { type: Boolean, default: true },
       listingUpdates: { type: Boolean, default: true },
+      chatMessages: { type: Boolean, default: true },
     },
     fcmTokens: [
       {

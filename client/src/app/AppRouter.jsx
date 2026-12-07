@@ -22,6 +22,7 @@ import AdminAuthPage from '@/pages/auth/AdminAuthPage';
 import MyReportsPage from '@/pages/account/MyReportsPage';
 import NotificationsPage from '@/pages/account/NotificationsPage';
 import ProfilePage from '@/pages/account/ProfilePage';
+import MessagesPage from '@/pages/account/MessagesPage';
 
 import BuyerOverviewPage from '@/pages/buyer/BuyerOverviewPage';
 import FavoritesPage from '@/pages/buyer/FavoritesPage';
@@ -70,6 +71,11 @@ export default function AppRouter() {
             <Route path="/account/profile" element={<ProfilePage />} />
             <Route path="/account/notifications" element={<NotificationsPage />} />
             <Route path="/account/reports" element={<MyReportsPage />} />
+
+            <Route element={<ProtectedRoute roles={[ROLES.BUYER, ROLES.SELLER]} />}>
+              <Route path="/messages" element={<MessagesPage />} />
+              <Route path="/messages/:id" element={<MessagesPage />} />
+            </Route>
 
             <Route element={<ProtectedRoute roles={[ROLES.BUYER]} />}>
               <Route path="/buyer" element={<BuyerOverviewPage />} />

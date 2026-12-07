@@ -8,7 +8,7 @@ import { RESCUE_ALERT_RADIUS_KM } from '@/config/constants';
 import { ROUTES } from '@/config/routes';
 
 export default function NotificationsPage() {
-  useDocumentTitle('Rescue alerts');
+  useDocumentTitle('Notifications');
   const { alerts, unreadCount, alertsEnabled, markRead, markAllRead } = useNotifications();
   const { location } = useUserLocation();
 
@@ -60,12 +60,8 @@ export default function NotificationsPage() {
   return (
     <>
       <PageHeader
-        title="Rescue alerts"
-        description={
-          location
-            ? `Open reports within ${RESCUE_ALERT_RADIUS_KM} km of ${location.label}.`
-            : `Open reports within ${RESCUE_ALERT_RADIUS_KM} km of your saved location.`
-        }
+        title="Notifications"
+        description="Messages, request updates, and rescue alerts near your saved location."
         actions={
           unreadCount > 0 && (
             <Button variant="outline" onClick={markAllRead}>

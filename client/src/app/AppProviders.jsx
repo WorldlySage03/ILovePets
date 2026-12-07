@@ -6,6 +6,7 @@ import { FavoritesProvider } from '@/context/FavoritesContext';
 import { ReportsProvider } from '@/context/ReportsContext';
 import { RequestsProvider } from '@/context/RequestsContext';
 import { NotificationProvider } from '@/context/NotificationContext';
+import { MessagesProvider } from '@/context/MessagesContext';
 
 export default function AppProviders({ children }) {
   return (
@@ -16,7 +17,9 @@ export default function AppProviders({ children }) {
             <FavoritesProvider>
               <ReportsProvider>
                 <RequestsProvider>
-                  <NotificationProvider>{children}</NotificationProvider>
+                  <NotificationProvider>
+                    <MessagesProvider>{children}</MessagesProvider>
+                  </NotificationProvider>
                 </RequestsProvider>
               </ReportsProvider>
             </FavoritesProvider>

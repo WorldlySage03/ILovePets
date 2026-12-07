@@ -7,6 +7,7 @@ import {
   Inbox,
   LayoutDashboard,
   List,
+  MessageSquare,
   ShieldCheck,
   Siren,
   Users,
@@ -21,7 +22,8 @@ export const publicNav = [
   { label: 'Report a stray', to: ROUTES.reportStray },
 ];
 
-const alertsLink = { label: 'Rescue alerts', to: ROUTES.account.notifications, icon: Bell, badge: 'alerts' };
+const alertsLink = { label: 'Notifications', to: ROUTES.account.notifications, icon: Bell, badge: 'alerts' };
+const messagesLink = { label: 'Messages', to: ROUTES.messages, icon: MessageSquare, badge: 'messages' };
 const reportsLink = { label: 'My stray reports', to: ROUTES.account.reports, icon: Siren };
 const profileLink = { label: 'Profile & location', to: ROUTES.account.profile, icon: CircleUser };
 
@@ -31,6 +33,7 @@ export const dashboardNav = {
     { label: 'Overview', to: ROUTES.buyer.root, icon: LayoutDashboard, end: true },
     { label: 'Saved pets', to: ROUTES.buyer.favorites, icon: Heart },
     { label: 'My requests', to: ROUTES.buyer.requests, icon: ClipboardList },
+    messagesLink,
     reportsLink,
     alertsLink,
     profileLink,
@@ -40,6 +43,7 @@ export const dashboardNav = {
     { label: 'My listings', to: ROUTES.seller.listings, icon: List, end: true },
     { label: 'Add listing', to: ROUTES.seller.newListing, icon: CirclePlus },
     { label: 'Requests', to: ROUTES.seller.requests, icon: Inbox },
+    messagesLink,
     reportsLink,
     alertsLink,
     profileLink,

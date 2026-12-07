@@ -3,6 +3,7 @@ import { ExternalLink, LogOut } from 'lucide-react';
 import Logo from '@/components/common/Logo';
 import { Avatar } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
+import { useMessages } from '@/context/MessagesContext';
 import { useNotifications } from '@/context/NotificationContext';
 import { useToast } from '@/context/ToastContext';
 import { dashboardNav } from '@/config/navigation';
@@ -37,6 +38,7 @@ const themes = {
 export default function DashboardSidebar({ onNavigate }) {
   const { user, logout } = useAuth();
   const { unreadCount } = useNotifications();
+  const { unreadCount: unreadMessages } = useMessages();
   const toast = useToast();
 
   if (!user) return null;
@@ -77,6 +79,11 @@ export default function DashboardSidebar({ onNavigate }) {
             {badge === 'alerts' && unreadCount > 0 && (
               <span className="rounded-full bg-red-600 px-2 py-0.5 text-xs font-semibold text-white">
                 {unreadCount}
+              </span>
+            )}
+            {badge === 'messages' && unreadMessages > 0 && (
+              <span className="rounded-full bg-primary-600 px-2 py-0.5 text-xs font-semibold text-white">
+                {unreadMessages}
               </span>
             )}
           </NavLink>

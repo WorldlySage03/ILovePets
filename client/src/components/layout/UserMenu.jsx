@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronDown, LayoutDashboard, LogOut, CircleUser, Bell } from 'lucide-react';
+import { ChevronDown, LayoutDashboard, LogOut, CircleUser, Bell, MessageSquare } from 'lucide-react';
 import { Avatar, Badge } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import useClickOutside from '@/hooks/useClickOutside';
-import { ROLE_LABELS } from '@/config/constants';
+import { ROLES, ROLE_LABELS } from '@/config/constants';
 import { ROUTES, roleHome } from '@/config/routes';
 import { firstName } from '@/utils/format';
 
@@ -61,9 +61,15 @@ export default function UserMenu() {
               <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
               Dashboard
             </Link>
+            {(user.role === ROLES.BUYER || user.role === ROLES.SELLER) && (
+              <Link to={ROUTES.messages} role="menuitem" onClick={() => setOpen(false)} className={itemClass}>
+                <MessageSquare className="h-4 w-4" aria-hidden="true" />
+                Messages
+              </Link>
+            )}
             <Link to={ROUTES.account.notifications} role="menuitem" onClick={() => setOpen(false)} className={itemClass}>
               <Bell className="h-4 w-4" aria-hidden="true" />
-              Rescue alerts
+              Notifications
             </Link>
             <Link to={ROUTES.account.profile} role="menuitem" onClick={() => setOpen(false)} className={itemClass}>
               <CircleUser className="h-4 w-4" aria-hidden="true" />

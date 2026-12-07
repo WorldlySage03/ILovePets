@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
-import { CircleCheck, Clock, Siren, Truck } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { CircleCheck, Clock, List, Map as MapIcon, Siren, Truck } from 'lucide-react';
 import LocationChip from '@/components/location/LocationChip';
+import GeoapifyMap from '@/components/maps/GeoapifyMap';
 import ReportCard from '@/components/rescue/ReportCard';
 import { Button, EmptyState, PageHeader, SegmentedControl, Select, StatCard, Switch } from '@/components/ui';
 import { useReports } from '@/context/ReportsContext';
@@ -20,12 +22,14 @@ const statusOptions = [
 
 export default function RescueBoardPage() {
   useDocumentTitle('Rescue board');
+  const navigate = useNavigate();
   const { reports } = useReports();
   const { location } = useUserLocation();
   const [status, setStatus] = useState('all');
   const [urgency, setUrgency] = useState('');
   const [city, setCity] = useState('');
   const [nearMe, setNearMe] = useState(false);
+  const [view, setView] = useState('list');
 
   const count = (value) => reports.filter((report) => report.status === value).length;
 
@@ -105,16 +109,67 @@ export default function RescueBoardPage() {
       </div>
 
       <section className="mt-6" aria-live="polite">
-        <p className="mb-4 text-sm text-slate-600">
-          <span className="font-semibold text-slate-900">{results.length}</span>{' '}
-          {results.length === 1 ? 'report' : 'reports'}
-        </p>
-        {results.length > 0 ? (
-          <div className="grid gap-4 lg:grid-cols-2">
-            {results.map(({ report, km }) => (
-              <ReportCard key={report.id} report={report} distanceKm={km} />
-            ))}
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-slate-600">
+            <span className="font-semibold text-slate-900">{results.length}</span>{' '}
+            {results.length === 1 ? 'report' : 'reports'}
+          </p>
+          <div className="inline-flex rounded-lg bg-slate-100 p-1">
+            <button
+              type="button"
+              onClick={() => setView('list')}
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium ${
+                view === 'list' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
+              }`}
+            >
+              <List className="h-4 w-4" aria-hidden="true" />
+              List
+            </button>
+            <button
+              type="button"
+              onClick={() => setView('map')}
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium ${
+                view === 'map' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
+              }`}
+            >
+              <MapIcon className="h-4 w-4" aria-hidden="true" />
+              Map
+            </button>
           </div>
+        </div>
+
+        {results.length > 0 ? (
+          view === 'map' ? (
+            <GeoapifyMap
+              center={location ? { lat: location.lat, lng: location.lng } : undefined}
+              markers={results
+                .filter(({ report }) => report.coords)
+                .map(({ report }) => ({
+                  id: report.id,
+                  lat: report.coords.lat,
+                  lng: report.coords.lng,
+                  title: `${report.animal} (${report.urgency})`,
+                  subtitle: report.locationLabel,
+                  actionLabel: 'View report',
+                  onOpen: () => navigate(ROUTES.rescueDetails(report.id)),
+                  color:
+                    report.urgency === 'critical'
+                      ? '#d92d20'
+                      : report.urgency === 'high'
+                        ? '#e5642d'
+                        : report.urgency === 'medium'
+                          ? '#c77700'
+                          : '#64748b',
+                }))}
+              className="h-[28rem] w-full rounded-xl border border-slate-200"
+            />
+          ) : (
+            <div className="grid gap-4 lg:grid-cols-2">
+              {results.map(({ report, km }) => (
+                <ReportCard key={report.id} report={report} distanceKm={km} />
+              ))}
+            </div>
+          )
         ) : (
           <EmptyState icon={Siren} title="No reports match" description="Try changing or clearing the filters.">
             <Button variant="outline" onClick={resetFilters}>

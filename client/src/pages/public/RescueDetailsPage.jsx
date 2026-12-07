@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, BellRing, ExternalLink, HandHeart, Lock, MapPin, MessageCircle, Phone } from 'lucide-react';
 import SpeciesIcon from '@/components/pets/SpeciesIcon';
+import GeoapifyMap from '@/components/maps/GeoapifyMap';
 import ReportStatusBadge from '@/components/rescue/ReportStatusBadge';
 import StatusStepper from '@/components/rescue/StatusStepper';
 import StatusTimeline from '@/components/rescue/StatusTimeline';
@@ -122,6 +123,32 @@ export default function RescueDetailsPage() {
                 {formatDistance(km)} from your saved location
                 {km <= RESCUE_ALERT_RADIUS_KM && isOpen && ` (inside your ${RESCUE_ALERT_RADIUS_KM} km alert zone)`}
               </p>
+            )}
+
+            {report.coords && (
+              <div className="mt-4">
+                <GeoapifyMap
+                  zoom={16}
+                  markers={[
+                    {
+                      id: report.id,
+                      lat: report.coords.lat,
+                      lng: report.coords.lng,
+                      title: `${report.animal} needs help`,
+                      subtitle: report.locationLabel,
+                      color:
+                        report.urgency === 'critical'
+                          ? '#d92d20'
+                          : report.urgency === 'high'
+                            ? '#e5642d'
+                            : report.urgency === 'medium'
+                              ? '#c77700'
+                              : '#64748b',
+                    },
+                  ]}
+                  className="h-60 w-full rounded-xl border border-slate-200"
+                />
+              </div>
             )}
 
             {(report.coords || report.locationLabel) && (

@@ -20,4 +20,10 @@
   .container-page {
     @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
   }
+
+  /* Prevent Tailwind Preflight from shrinking Leaflet map tiles */
+  .leaflet-container img.leaflet-tile {
+    max-width: none !important;
+    max-height: none !important;
+  }
 }

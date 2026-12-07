@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, CircleAlert, ClipboardList, ExternalLink, MapPin, MessageCircle, Phone, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, CircleAlert, ClipboardList, ExternalLink, MapPin, MessageCircle, MessageSquare, Phone, ShieldCheck } from 'lucide-react';
 import FavoriteButton from '@/components/pets/FavoriteButton';
+import GeoapifyMap from '@/components/maps/GeoapifyMap';
 import ListingTypeBadge from '@/components/pets/ListingTypeBadge';
 import MedicalTags from '@/components/pets/MedicalTags';
 import PetCard from '@/components/pets/PetCard';
@@ -9,6 +10,7 @@ import PetImage from '@/components/pets/PetImage';
 import RequestPetModal from '@/components/pets/RequestPetModal';
 import { Avatar, Badge, Button, Card, EmptyState } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
+import { useMessages } from '@/context/MessagesContext';
 import { usePets } from '@/context/PetsContext';
 import { useRequests } from '@/context/RequestsContext';
 import { useToast } from '@/context/ToastContext';
@@ -25,6 +27,7 @@ export default function PetDetailsPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useAuth();
+  const { openConversation } = useMessages();
   const { getPet, publicPets, loading: petsLoading } = usePets();
   const { hasPendingRequest } = useRequests();
   const toast = useToast();
@@ -33,6 +36,7 @@ export default function PetDetailsPage() {
   const [pet, setPet] = useState(null);
   const [petLoading, setPetLoading] = useState(true);
   const [alreadyRequested, setAlreadyRequested] = useState(false);
+  const [startingChat, setStartingChat] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -101,6 +105,33 @@ export default function PetDetailsPage() {
       return;
     }
     setRequestOpen(true);
+  }
+
+  async function handleStartChat() {
+    if (!user) {
+      toast.info('Log in to chat with the seller.');
+      navigate(ROUTES.login, { state: { from: location } });
+      return;
+    }
+    if (user.role === ROLES.ADMIN) {
+      toast.info('Only buyer and seller accounts can use pet chat.');
+      return;
+    }
+    if (user.id === pet.sellerId) {
+      toast.info('This is your own listing.');
+      return;
+    }
+    setStartingChat(true);
+    try {
+      const conv = await openConversation({ petId: pet.id });
+      if (conv?.id) {
+        navigate(ROUTES.conversation(conv.id));
+      }
+    } catch (err) {
+      toast.error(err.message || 'Could not start chat.');
+    } finally {
+      setStartingChat(false);
+    }
   }
 
   return (
@@ -183,23 +214,38 @@ export default function PetDetailsPage() {
             </p>
           </Card>
 
-          {(pet.coords || getAreaCoords(pet.city, pet.area)) && (
-            <Card>
-              <h2 className="text-lg font-semibold text-slate-900">Location</h2>
-              <p className="mt-2 flex items-center gap-2 text-slate-700">
-                <MapPin className="h-4 w-4 text-primary-600" aria-hidden="true" />
-                {pet.area}, {pet.city}
-              </p>
-              <Button
-                href={mapsLink(pet.coords || getAreaCoords(pet.city, pet.area))}
-                variant="outline"
-                className="mt-4"
-              >
-                <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                Open in Google Maps
-              </Button>
-            </Card>
-          )}
+          {(pet.coords || getAreaCoords(pet.city, pet.area)) && (() => {
+            const mapCoords = pet.coords || getAreaCoords(pet.city, pet.area);
+            return (
+              <Card>
+                <h2 className="text-lg font-semibold text-slate-900">Location</h2>
+                <p className="mt-2 flex items-center gap-2 text-slate-700">
+                  <MapPin className="h-4 w-4 text-primary-600" aria-hidden="true" />
+                  {pet.area}, {pet.city}
+                </p>
+                <div className="mt-4">
+                  <GeoapifyMap
+                    zoom={14}
+                    markers={[
+                      {
+                        id: pet.id,
+                        lat: mapCoords.lat,
+                        lng: mapCoords.lng,
+                        title: pet.name,
+                        subtitle: `${pet.area}, ${pet.city}`,
+                        color: '#17695f',
+                      },
+                    ]}
+                    className="h-56 w-full rounded-xl border border-slate-200"
+                  />
+                </div>
+                <Button href={mapsLink(mapCoords)} variant="outline" className="mt-4">
+                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                  Open in Google Maps
+                </Button>
+              </Card>
+            );
+          })()}
         </div>
 
         <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
@@ -209,7 +255,18 @@ export default function PetDetailsPage() {
 
             {isAvailable ? (
               <div className="mt-5 space-y-3">
-                <Button href={whatsappLink(pet.sellerPhone, whatsappMessage)} size="lg" className="w-full">
+                {user?.id !== pet.sellerId && user?.role !== ROLES.ADMIN && (
+                  <Button
+                    size="lg"
+                    className="w-full"
+                    onClick={handleStartChat}
+                    disabled={startingChat}
+                  >
+                    <MessageSquare className="h-5 w-5" aria-hidden="true" />
+                    {startingChat ? 'Opening chat…' : 'Chat with seller'}
+                  </Button>
+                )}
+                <Button href={whatsappLink(pet.sellerPhone, whatsappMessage)} variant="outline" size="lg" className="w-full">
                   <MessageCircle className="h-5 w-5" aria-hidden="true" />
                   {isSale ? 'Message seller on WhatsApp' : 'Start adoption on WhatsApp'}
                 </Button>

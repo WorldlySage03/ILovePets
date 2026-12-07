@@ -34,6 +34,8 @@ export const ROUTES = {
     notifications: '/account/notifications',
     reports: '/account/reports',
   },
+  messages: '/messages',
+  conversation: (id) => `/messages/${id}`,
 };
 
 // Landing page of each role after login.

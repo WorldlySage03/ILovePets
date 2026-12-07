@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Inbox, MessageCircle } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Inbox, MessageCircle, MessageSquare } from 'lucide-react';
 import ListingTypeBadge from '@/components/pets/ListingTypeBadge';
 import RequestStatusBadge from '@/components/pets/RequestStatusBadge';
 import { Button, Card, EmptyState, PageHeader, SegmentedControl } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
+import { useMessages } from '@/context/MessagesContext';
 import { useRequests } from '@/context/RequestsContext';
 import { useToast } from '@/context/ToastContext';
 import useDocumentTitle from '@/hooks/useDocumentTitle';
@@ -15,7 +16,9 @@ import { formatDate } from '@/utils/format';
 
 export default function SellerRequestsPage() {
   useDocumentTitle('Requests');
+  const navigate = useNavigate();
   const { user } = useAuth();
+  const { openConversation } = useMessages();
   const { requests, fetchReceived, setRequestStatus } = useRequests();
   const toast = useToast();
   const [filter, setFilter] = useState('all');
@@ -53,6 +56,15 @@ export default function SellerRequestsPage() {
         next.delete(item.id);
         return next;
       });
+    }
+  }
+
+  async function handleChat(item) {
+    try {
+      const conv = await openConversation({ petId: item.petId, buyerId: item.applicantId });
+      if (conv?.id) navigate(ROUTES.conversation(conv.id));
+    } catch {
+      toast.error('Could not open chat. Please try again.');
     }
   }
 
@@ -113,6 +125,14 @@ export default function SellerRequestsPage() {
                           </Button>
                         </>
                       )}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleChat(item)}
+                      >
+                        <MessageSquare className="h-4 w-4" aria-hidden="true" />
+                        Chat with {item.applicantName.split(' ')[0]}
+                      </Button>
                       <Button
                         size="sm"
                         variant="outline"
