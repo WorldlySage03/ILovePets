@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Inbox, MessageCircle } from 'lucide-react';
 import ListingTypeBadge from '@/components/pets/ListingTypeBadge';
@@ -16,11 +16,16 @@ import { formatDate } from '@/utils/format';
 export default function SellerRequestsPage() {
   useDocumentTitle('Requests');
   const { user } = useAuth();
-  const { requests, setRequestStatus } = useRequests();
+  const { requests, fetchReceived, setRequestStatus } = useRequests();
   const toast = useToast();
   const [filter, setFilter] = useState('all');
+  const [deciding, setDeciding] = useState(new Set());
 
-  const mine = requests.filter((item) => item.sellerId === user.id);
+  useEffect(() => {
+    fetchReceived();
+  }, [fetchReceived]);
+
+  const mine = requests.filter((item) => item.ownerId === user.id);
   const count = (status) => mine.filter((item) => item.status === status).length;
   const visible = filter === 'all' ? mine : mine.filter((item) => item.status === filter);
 
@@ -31,13 +36,24 @@ export default function SellerRequestsPage() {
     { value: REQUEST_STATUS.REJECTED, label: `Rejected (${count(REQUEST_STATUS.REJECTED)})` },
   ];
 
-  function decide(item, status) {
-    setRequestStatus(item.id, status);
-    toast.success(
-      status === REQUEST_STATUS.APPROVED
-        ? `Approved ${item.applicantName}'s request for ${item.petName}.`
-        : `Rejected ${item.applicantName}'s request for ${item.petName}.`
-    );
+  async function decide(item, status) {
+    setDeciding((prev) => new Set([...prev, item.id]));
+    try {
+      await setRequestStatus(item.id, status);
+      toast.success(
+        status === REQUEST_STATUS.APPROVED
+          ? `Approved ${item.applicantName}'s request for ${item.petName}.`
+          : `Rejected ${item.applicantName}'s request for ${item.petName}.`
+      );
+    } catch {
+      toast.error('Could not update request. Please try again.');
+    } finally {
+      setDeciding((prev) => {
+        const next = new Set(prev);
+        next.delete(item.id);
+        return next;
+      });
+    }
   }
 
   return (
@@ -80,11 +96,20 @@ export default function SellerRequestsPage() {
                     <div className="mt-4 flex flex-wrap gap-2">
                       {item.status === REQUEST_STATUS.PENDING && (
                         <>
-                          <Button size="sm" onClick={() => decide(item, REQUEST_STATUS.APPROVED)}>
-                            Approve
+                          <Button
+                            size="sm"
+                            onClick={() => decide(item, REQUEST_STATUS.APPROVED)}
+                            disabled={deciding.has(item.id)}
+                          >
+                            {deciding.has(item.id) ? '…' : 'Approve'}
                           </Button>
-                          <Button size="sm" variant="dangerOutline" onClick={() => decide(item, REQUEST_STATUS.REJECTED)}>
-                            Reject
+                          <Button
+                            size="sm"
+                            variant="dangerOutline"
+                            onClick={() => decide(item, REQUEST_STATUS.REJECTED)}
+                            disabled={deciding.has(item.id)}
+                          >
+                            {deciding.has(item.id) ? '…' : 'Reject'}
                           </Button>
                         </>
                       )}

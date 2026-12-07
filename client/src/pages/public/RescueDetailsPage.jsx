@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, BellRing, ExternalLink, HandHeart, Lock, MapPin, MessageCircle, Phone } from 'lucide-react';
 import SpeciesIcon from '@/components/pets/SpeciesIcon';
@@ -23,15 +23,38 @@ export default function RescueDetailsPage() {
   const { user } = useAuth();
   const { getReport } = useReports();
   const { location } = useUserLocation();
-  const { markRead } = useNotifications();
+  const { alerts, markRead } = useNotifications();
 
-  const report = getReport(id);
+  const [report, setReport] = useState(null);
+  const [reportLoading, setReportLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      setReportLoading(true);
+      try {
+        const data = await getReport(id);
+        if (!cancelled) setReport(data);
+      } catch {
+        if (!cancelled) setReport(null);
+      } finally {
+        if (!cancelled) setReportLoading(false);
+      }
+    }
+    load();
+    return () => { cancelled = true; };
+  }, [id, getReport]);
+
+  // Opening a report marks any matching notification as read.
+  useEffect(() => {
+    if (!report) return;
+    const match = alerts.find((a) => !a.isRead && a.link === `/rescue/${report.id}`);
+    if (match) markRead(match.id);
+  }, [report?.id, alerts, markRead]);
+
   useDocumentTitle(report ? `${report.animal} needs help` : 'Report not found');
 
-  // Opening a report counts as reading its alert.
-  useEffect(() => {
-    if (report) markRead(report.id);
-  }, [report?.id, markRead]);
+  if (reportLoading) return null;
 
   if (!report) {
     return (
@@ -101,10 +124,20 @@ export default function RescueDetailsPage() {
               </p>
             )}
 
-            <Button href={mapsLink(report.coords)} variant="outline" className="mt-4">
-              <ExternalLink className="h-4 w-4" aria-hidden="true" />
-              Open in Google Maps
-            </Button>
+            {(report.coords || report.locationLabel) && (
+              <Button
+                href={
+                  report.coords
+                    ? mapsLink(report.coords)
+                    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(report.locationLabel)}`
+                }
+                variant="outline"
+                className="mt-4"
+              >
+                <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                Open in Google Maps
+              </Button>
+            )}
           </Card>
 
           <Card>

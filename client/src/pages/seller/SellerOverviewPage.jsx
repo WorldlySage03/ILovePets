@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { CirclePlus, ClipboardList, Clock, PawPrint, ShieldCheck } from 'lucide-react';
 import { AvailabilityBadge, ModerationBadge } from '@/components/pets/ListingStatusBadges';
@@ -15,8 +16,13 @@ import { firstName, timeAgo } from '@/utils/format';
 export default function SellerOverviewPage() {
   useDocumentTitle('Seller dashboard');
   const { user } = useAuth();
-  const { pets } = usePets();
-  const { requests } = useRequests();
+  const { pets, fetchMyPets } = usePets();
+  const { requests, fetchReceived } = useRequests();
+
+  useEffect(() => {
+    fetchMyPets().catch(() => {});
+    fetchReceived().catch(() => {});
+  }, [fetchMyPets, fetchReceived]);
 
   const myPets = pets.filter((pet) => pet.sellerId === user.id);
   const myRequests = requests.filter((item) => item.sellerId === user.id);

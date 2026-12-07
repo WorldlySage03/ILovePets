@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { CircleCheck, Clock, ShieldCheck, Siren, Users } from 'lucide-react';
 import ListingTypeBadge from '@/components/pets/ListingTypeBadge';
@@ -9,28 +10,57 @@ import { usePets } from '@/context/PetsContext';
 import { useReports } from '@/context/ReportsContext';
 import { useToast } from '@/context/ToastContext';
 import useDocumentTitle from '@/hooks/useDocumentTitle';
-import { MODERATION, REPORT_STATUS, ROLE_LABELS } from '@/config/constants';
+import { MODERATION, REPORT_STATUS } from '@/config/constants';
 import { ROUTES } from '@/config/routes';
 import { formatDate } from '@/utils/format';
 
 export default function AdminOverviewPage() {
   useDocumentTitle('Admin dashboard');
-  const { users } = useAuth();
-  const { pets, setModeration } = usePets();
+  const { fetchUsers } = useAuth();
+  const { pets, fetchAdminPets, setModeration } = usePets();
   const { reports } = useReports();
   const toast = useToast();
+  const [users, setUsers] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      setLoading(true);
+      try {
+        const [usersData] = await Promise.all([fetchUsers(), fetchAdminPets()]);
+        if (!cancelled) setUsers(usersData);
+      } catch {
+        if (!cancelled) setUsers([]);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+    load();
+    return () => { cancelled = true; };
+  }, [fetchUsers, fetchAdminPets]);
 
   const pending = pets.filter((pet) => pet.moderationStatus === MODERATION.PENDING);
   const live = pets.filter((pet) => pet.moderationStatus === MODERATION.APPROVED).length;
   const open = reports.filter((report) => report.status !== REPORT_STATUS.RESCUED);
   const rescued = reports.length - open.length;
   const urgent = open.filter((report) => report.urgency === 'high');
-  const newestUsers = [...users].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 4);
+  const newestUsers = [...users]
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+    .slice(0, 4);
 
-  function decide(pet, status) {
-    setModeration(pet.id, status);
-    toast.success(status === MODERATION.APPROVED ? `${pet.name} is now live.` : `${pet.name} was hidden.`);
+  async function decide(pet, status) {
+    try {
+      await setModeration(pet.id, status);
+      toast.success(
+        status === MODERATION.APPROVED ? `${pet.name} is now live.` : `${pet.name} was hidden.`
+      );
+    } catch {
+      toast.error('Could not update listing. Please try again.');
+    }
   }
+
+  if (loading) return null;
 
   return (
     <>
@@ -112,7 +142,7 @@ export default function AdminOverviewPage() {
               <div className="min-w-0">
                 <p className="truncate font-medium text-slate-900">{person.name}</p>
                 <p className="truncate text-xs text-slate-500">Joined {formatDate(person.createdAt)}</p>
-                <Badge className="mt-1">{ROLE_LABELS[person.role]}</Badge>
+                <Badge className="mt-1">{person.role}</Badge>
               </div>
             </li>
           ))}

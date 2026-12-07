@@ -1,14 +1,18 @@
-import { useId } from 'react';
+import { forwardRef, useId } from 'react';
 import { cn } from '@/utils/cn';
 import Field, { controlBorder, controlClass } from './Field';
 
-export default function Input({ label, hint, error, required, id, className, inputClassName, ...props }) {
+const Input = forwardRef(function Input(
+  { label, hint, error, required, id, className, inputClassName, ...props },
+  ref
+) {
   const autoId = useId();
   const inputId = id ?? autoId;
 
   return (
     <Field label={label} htmlFor={inputId} hint={hint} error={error} required={required} className={className}>
       <input
+        ref={ref}
         id={inputId}
         aria-invalid={error ? 'true' : undefined}
         aria-describedby={error ? `${inputId}-error` : hint ? `${inputId}-hint` : undefined}
@@ -17,4 +21,6 @@ export default function Input({ label, hint, error, required, id, className, inp
       />
     </Field>
   );
-}
+});
+
+export default Input;

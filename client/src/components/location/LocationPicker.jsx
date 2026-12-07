@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { LocateFixed, MapPin } from 'lucide-react';
+import { ExternalLink, LocateFixed, MapPin } from 'lucide-react';
 import { Button, Select } from '@/components/ui';
 import { CITIES, buildPresetLocation, getAreas } from '@/data/locations';
+import { mapsLink } from '@/utils/contact';
 import { detectPosition } from '@/utils/location';
 
 // Controlled picker. `value` and `onChange` use the location object:
@@ -13,6 +14,7 @@ export default function LocationPicker({ value, onChange, error }) {
 
   useEffect(() => {
     if (value?.city) setCity(value.city);
+    else if (!value) setCity('');
   }, [value]);
 
   async function handleDetect() {
@@ -70,13 +72,26 @@ export default function LocationPicker({ value, onChange, error }) {
       {error && <p className="text-sm text-red-600">{error}</p>}
 
       {value && (
-        <p className="flex items-center gap-2 rounded-lg bg-primary-50 px-3 py-2 text-sm text-primary-900">
-          <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>
-            {value.label}
-            {value.source === 'gps' && <span className="text-primary-700"> (detected by GPS)</span>}
-          </span>
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-primary-50 px-3 py-2 text-sm text-primary-900">
+          <p className="flex items-center gap-2">
+            <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>
+              {value.label}
+              {value.source === 'gps' && <span className="text-primary-700"> (detected by GPS)</span>}
+            </span>
+          </p>
+          {typeof value.lat === 'number' && typeof value.lng === 'number' && (
+            <a
+              href={mapsLink({ lat: value.lat, lng: value.lng })}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-primary-800 hover:underline"
+            >
+              Open in Google Maps
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            </a>
+          )}
+        </div>
       )}
     </div>
   );

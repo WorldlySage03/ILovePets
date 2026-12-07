@@ -1,73 +1,170 @@
-import { createContext, useCallback, useContext, useMemo } from 'react';
-import usePersistedState from '@/hooks/usePersistedState';
-import { seedReports } from '@/data/reports';
-import { REPORT_STATUS } from '@/config/constants';
-
-// Mock "stray reports" table. Swap the internals for /api/stray-reports calls later.
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { get, post, patch } from '../services/api.js';
+import { REPORT_STATUS } from '../config/constants.js';
+import { fromGeoJSON, toGeoJSON } from '../utils/geo.js';
 
 const ReportsContext = createContext(null);
 
-const newestFirst = (a, b) => new Date(b.createdAt) - new Date(a.createdAt);
+function capitalize(str = '') {
+  return str ? str.charAt(0).toUpperCase() + str.slice(1).toLowerCase() : '';
+}
+
+function adaptReport(report) {
+  if (!report) return null;
+  const address = report.location?.address ?? '';
+  const city = report.location?.city ?? '';
+  const locationLabel =
+    address && city ? `${address}, ${city}` : address || city || 'Unknown location';
+
+  const history = (report.statusHistory ?? []).map((entry) => ({
+    status: entry.status,
+    note: entry.note ?? '',
+    at: entry.at ?? report.createdAt,
+    by: entry.changedBy?.name ?? entry.by ?? 'Rescue team',
+  }));
+
+  if (history.length === 0) {
+    history.push({
+      status: report.status ?? REPORT_STATUS.PENDING,
+      note: 'Report submitted.',
+      at: report.createdAt,
+      by: report.reporterId?.name ?? 'Reporter',
+    });
+  }
+
+  return {
+    id: String(report._id ?? report.id ?? ''),
+    animal: capitalize(report.animalType ?? report.animal),
+    urgency: report.urgency,
+    status: report.status,
+    city,
+    area: address,
+    landmark: address,
+    locationLabel,
+    coords: fromGeoJSON(report.location?.coordinates),
+    description: report.description ?? '',
+    photo: report.photos?.[0]?.url ?? null,
+    reporterId: String(report.reporterId?._id ?? report.reporterId ?? ''),
+    reporterName: report.reporterId?.name ?? 'Reporter',
+    reporterPhone: report.reporterPhone ?? '',
+    createdAt: report.createdAt,
+    updates: history,
+  };
+}
+
+const defaultReportsValue = {
+  reports: [],
+  loading: false,
+  error: null,
+  getReport: async () => null,
+  addReport: async () => null,
+  updateReportStatus: async () => null,
+  fetchReports: async () => [],
+};
 
 export function ReportsProvider({ children }) {
-  const [rawReports, setReports] = usePersistedState('reports', seedReports);
+  const [reports, setReports] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
 
-  const reports = useMemo(() => [...rawReports].sort(newestFirst), [rawReports]);
-
-  const getReport = useCallback(
-    (id) => rawReports.find((report) => report.id === id) ?? null,
-    [rawReports]
-  );
-
-  // data: { animal, urgency, location, landmark, description, photo, reporter... }
-  const addReport = useCallback(
-    (data) => {
-      const now = new Date().toISOString();
-      const { location, ...rest } = data;
-      const report = {
-        ...rest,
-        id: `r-${Date.now()}`,
-        status: REPORT_STATUS.PENDING,
-        city: location.city,
-        area: location.area,
-        locationLabel: location.label,
-        coords: { lat: location.lat, lng: location.lng },
-        createdAt: now,
-        updates: [{ status: REPORT_STATUS.PENDING, note: 'Report submitted', at: now, by: 'Reporter' }],
-      };
-      setReports((current) => [report, ...current]);
-      return report;
-    },
-    [setReports]
-  );
-
-  // Every status change (or note) is appended to the timeline.
-  const updateReportStatus = useCallback(
-    (id, status, note = '', by = 'Admin') => {
-      const now = new Date().toISOString();
-      setReports((current) =>
-        current.map((report) =>
-          report.id === id
-            ? {
-                ...report,
-                status,
-                updates: [...report.updates, { status, note: note.trim(), at: now, by }],
-              }
-            : report
-        )
+  const fetchReports = useCallback(async (params = {}) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const cleanParams = Object.fromEntries(
+        Object.entries(params).filter(([, v]) => v !== '' && v != null)
       );
-    },
-    [setReports]
-  );
+      const query = new URLSearchParams(cleanParams).toString();
+      const data = await get(`/stray-reports${query ? `?${query}` : ''}`);
+      const adapted = (data.data ?? []).map(adaptReport);
+      setReports(adapted);
+      return adapted;
+    } catch (err) {
+      setError(err.message);
+      setReports([]);
+      throw err;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchReports().catch(() => {});
+  }, [fetchReports]);
+
+  const getReport = useCallback(async (id) => {
+    try {
+      const data = await get(`/stray-reports/${id}`);
+      return adaptReport(data.data);
+    } catch (err) {
+      setError(err.message);
+      return null;
+    }
+  }, []);
+
+  const addReport = useCallback(async (data) => {
+    const address = [data.location?.area || data.location?.label, data.landmark]
+      .filter(Boolean)
+      .join(' — ');
+
+    const apiData = {
+      animalType: (data.animal || 'other').toLowerCase(),
+      urgency: data.urgency,
+      reporterPhone: data.reporterPhone,
+      description: data.description,
+      photos: data.photo
+        ? [
+            typeof data.photo === 'string'
+              ? { url: data.photo, storagePath: data.photo }
+              : data.photo,
+          ]
+        : [],
+      location: data.location
+        ? {
+            type: 'Point',
+            coordinates: toGeoJSON(data.location),
+            address: address || '',
+            city: data.location.city || '',
+            ...(data.location.placeId ? { placeId: data.location.placeId } : {}),
+          }
+        : undefined,
+    };
+    const created = await post('/stray-reports', apiData);
+    const adapted = adaptReport(created.data);
+    if (adapted) {
+      setReports((current) => [adapted, ...current]);
+    }
+    return adapted;
+  }, []);
+
+  const updateReportStatus = useCallback(async (id, status, note = '') => {
+    const updated = await patch(`/stray-reports/${id}/status`, { status, note });
+    const adapted = adaptReport(updated.data);
+    if (adapted) {
+      setReports((current) =>
+        current.map((r) => (r.id === adapted.id ? { ...r, ...adapted } : r))
+      );
+    }
+    return adapted;
+  }, []);
 
   const value = useMemo(
-    () => ({ reports, getReport, addReport, updateReportStatus }),
-    [reports, getReport, addReport, updateReportStatus]
+    () => ({
+      reports,
+      loading,
+      error,
+      getReport,
+      addReport,
+      updateReportStatus,
+      fetchReports,
+    }),
+    [reports, loading, error, getReport, addReport, updateReportStatus, fetchReports]
   );
 
   return <ReportsContext.Provider value={value}>{children}</ReportsContext.Provider>;
 }
 
 export function useReports() {
-  return useContext(ReportsContext);
+  const context = useContext(ReportsContext);
+  return context ?? defaultReportsValue;
 }

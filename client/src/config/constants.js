@@ -60,4 +60,4 @@ export const RESCUE_ALERT_RADIUS_KM = 3;
 
 // ---- UI ----------------------------------------------------------------
 export const PAGE_SIZE = 9;
-export const MAX_PHOTOS = 4;
+export const MAX_PHOTOS = 6;

@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, CircleAlert, ClipboardList, MapPin, MessageCircle, Phone, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, CircleAlert, ClipboardList, ExternalLink, MapPin, MessageCircle, Phone, ShieldCheck } from 'lucide-react';
 import FavoriteButton from '@/components/pets/FavoriteButton';
 import ListingTypeBadge from '@/components/pets/ListingTypeBadge';
 import MedicalTags from '@/components/pets/MedicalTags';
@@ -13,10 +13,11 @@ import { usePets } from '@/context/PetsContext';
 import { useRequests } from '@/context/RequestsContext';
 import { useToast } from '@/context/ToastContext';
 import useDocumentTitle from '@/hooks/useDocumentTitle';
+import { getAreaCoords } from '@/data/locations';
 import { AVAILABILITY, AVAILABILITY_LABELS, LISTING_TYPES, MODERATION, MODERATION_LABELS, ROLES } from '@/config/constants';
 import { ROUTES } from '@/config/routes';
 import { cn } from '@/utils/cn';
-import { telLink, whatsappLink } from '@/utils/contact';
+import { mapsLink, telLink, whatsappLink } from '@/utils/contact';
 import { formatAge, formatDate, formatPrice } from '@/utils/format';
 
 export default function PetDetailsPage() {
@@ -24,14 +25,39 @@ export default function PetDetailsPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useAuth();
-  const { getPet, publicPets } = usePets();
+  const { getPet, publicPets, loading: petsLoading } = usePets();
   const { hasPendingRequest } = useRequests();
   const toast = useToast();
   const [photoIndex, setPhotoIndex] = useState(0);
   const [requestOpen, setRequestOpen] = useState(false);
+  const [pet, setPet] = useState(null);
+  const [petLoading, setPetLoading] = useState(true);
+  const [alreadyRequested, setAlreadyRequested] = useState(false);
 
-  const pet = getPet(id);
-  useDocumentTitle(pet?.name);
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      setPetLoading(true);
+      try {
+        const data = await getPet(id);
+        if (!cancelled) setPet(data);
+        if (user && data && !cancelled) {
+          const pending = await hasPendingRequest(data.id, user.id);
+          setAlreadyRequested(pending);
+        }
+      } catch {
+        if (!cancelled) setPet(null);
+      } finally {
+        if (!cancelled) setPetLoading(false);
+      }
+    }
+    load();
+    return () => { cancelled = true; };
+  }, [id, getPet, user, hasPendingRequest]);
+
+  useDocumentTitle(pet?.name || 'Pet');
+
+  if (petLoading) return null;
 
   // Unapproved listings are only visible to their owner and admins.
   const canView =
@@ -49,7 +75,6 @@ export default function PetDetailsPage() {
 
   const isSale = pet.listingType === LISTING_TYPES.SALE;
   const isAvailable = pet.availability === AVAILABILITY.AVAILABLE;
-  const alreadyRequested = user ? hasPendingRequest(pet.id, user.id) : false;
   const similar = publicPets.filter((item) => item.species === pet.species && item.id !== pet.id).slice(0, 3);
 
   const whatsappMessage = `Hello ${pet.sellerName}, I am interested in ${pet.name} (${
@@ -65,7 +90,7 @@ export default function PetDetailsPage() {
     { label: 'Listed', value: formatDate(pet.createdAt) },
   ];
 
-  function handleRequest() {
+  async function handleRequest() {
     if (!user) {
       toast.info('Log in to send a request.');
       navigate(ROUTES.login, { state: { from: location } });
@@ -103,7 +128,7 @@ export default function PetDetailsPage() {
               <div className="mt-3 grid grid-cols-4 gap-3">
                 {pet.photos.map((photo, index) => (
                   <button
-                    key={photo.slice(-24) + index}
+                    key={index}
                     type="button"
                     onClick={() => setPhotoIndex(index)}
                     aria-label={`Show photo ${index + 1}`}
@@ -157,6 +182,24 @@ export default function PetDetailsPage() {
               Ask the seller to show the original vaccination card before you decide.
             </p>
           </Card>
+
+          {(pet.coords || getAreaCoords(pet.city, pet.area)) && (
+            <Card>
+              <h2 className="text-lg font-semibold text-slate-900">Location</h2>
+              <p className="mt-2 flex items-center gap-2 text-slate-700">
+                <MapPin className="h-4 w-4 text-primary-600" aria-hidden="true" />
+                {pet.area}, {pet.city}
+              </p>
+              <Button
+                href={mapsLink(pet.coords || getAreaCoords(pet.city, pet.area))}
+                variant="outline"
+                className="mt-4"
+              >
+                <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                Open in Google Maps
+              </Button>
+            </Card>
+          )}
         </div>
 
         <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
@@ -218,7 +261,9 @@ export default function PetDetailsPage() {
 
       {similar.length > 0 && (
         <section className="mt-14">
-          <h2 className="text-2xl font-bold tracking-tight text-slate-900">More {pet.species === 'Other' ? 'pets' : `${pet.species.toLowerCase()}s`} you may like</h2>
+          <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+            More {pet.species === 'Other' ? 'pets' : `${pet.species.toLowerCase()}s`} you may like
+          </h2>
           <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {similar.map((item) => (
               <PetCard key={item.id} pet={item} />

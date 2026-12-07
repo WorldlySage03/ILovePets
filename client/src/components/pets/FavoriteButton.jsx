@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Heart } from 'lucide-react';
 import { Button } from '@/components/ui';
@@ -15,9 +16,10 @@ export default function FavoriteButton({ petId, variant = 'icon', className }) {
   const toast = useToast();
   const navigate = useNavigate();
   const location = useLocation();
+  const [toggling, setToggling] = useState(false);
   const saved = isFavorite(petId);
 
-  function handleClick() {
+  async function handleClick() {
     if (!user) {
       toast.info('Log in to save pets to your favorites.');
       navigate(ROUTES.login, { state: { from: location } });
@@ -27,8 +29,16 @@ export default function FavoriteButton({ petId, variant = 'icon', className }) {
       toast.info('Saving pets is available for adopter / buyer accounts.');
       return;
     }
-    const added = toggleFavorite(petId);
-    toast.success(added ? 'Saved to your favorites.' : 'Removed from your favorites.');
+    setToggling(true);
+    try {
+      const added = await toggleFavorite(petId);
+      if (added === null) return;
+      toast.success(added ? 'Saved to your favorites.' : 'Removed from your favorites.');
+    } catch {
+      toast.error('Could not update favorites. Please try again.');
+    } finally {
+      setToggling(false);
+    }
   }
 
   const heart = (
@@ -37,7 +47,13 @@ export default function FavoriteButton({ petId, variant = 'icon', className }) {
 
   if (variant === 'button') {
     return (
-      <Button variant="outline" onClick={handleClick} aria-pressed={saved} className={className}>
+      <Button
+        variant="outline"
+        onClick={handleClick}
+        aria-pressed={saved}
+        disabled={toggling}
+        className={className}
+      >
         {heart}
         {saved ? 'Saved' : 'Save to favorites'}
       </Button>
@@ -49,6 +65,7 @@ export default function FavoriteButton({ petId, variant = 'icon', className }) {
       type="button"
       onClick={handleClick}
       aria-pressed={saved}
+      disabled={toggling}
       aria-label={saved ? 'Remove from favorites' : 'Save to favorites'}
       className={cn(
         'flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white shadow-sm hover:bg-slate-50',

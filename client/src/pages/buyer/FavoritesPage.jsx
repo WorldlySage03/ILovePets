@@ -1,18 +1,19 @@
+import { useEffect } from 'react';
 import { Heart } from 'lucide-react';
 import PetCard from '@/components/pets/PetCard';
-import { Button, EmptyState, PageHeader } from '@/components/ui';
+import { Badge, Button, EmptyState, PageHeader } from '@/components/ui';
 import { useFavorites } from '@/context/FavoritesContext';
-import { usePets } from '@/context/PetsContext';
 import useDocumentTitle from '@/hooks/useDocumentTitle';
+import { AVAILABILITY, AVAILABILITY_LABELS, MODERATION } from '@/config/constants';
 import { ROUTES } from '@/config/routes';
 
 export default function FavoritesPage() {
   useDocumentTitle('Saved pets');
-  const { favoriteIds } = useFavorites();
-  const { publicPets } = usePets();
+  const { favorites, loading, loadFavorites } = useFavorites();
 
-  // Pets that were hidden, adopted or sold disappear from the list automatically.
-  const saved = publicPets.filter((pet) => favoriteIds.includes(pet.id));
+  useEffect(() => {
+    loadFavorites();
+  }, [loadFavorites]);
 
   return (
     <>
@@ -22,11 +23,27 @@ export default function FavoritesPage() {
         actions={<Button to={ROUTES.pets} variant="outline">Browse more pets</Button>}
       />
 
-      {saved.length > 0 ? (
+      {loading ? null : favorites.length > 0 ? (
         <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-          {saved.map((pet) => (
-            <PetCard key={pet.id} pet={pet} />
-          ))}
+          {favorites.map((pet) => {
+            const unavailable =
+              pet.moderationStatus !== MODERATION.APPROVED ||
+              pet.availability !== AVAILABILITY.AVAILABLE;
+            return (
+              <div key={pet.id} className={unavailable ? 'relative opacity-65' : ''}>
+                {unavailable && (
+                  <div className="mb-2">
+                    <Badge tone="amber">
+                      {pet.moderationStatus !== MODERATION.APPROVED
+                        ? 'Listing unavailable'
+                        : AVAILABILITY_LABELS[pet.availability]}
+                    </Badge>
+                  </div>
+                )}
+                <PetCard pet={pet} />
+              </div>
+            );
+          })}
         </div>
       ) : (
         <EmptyState

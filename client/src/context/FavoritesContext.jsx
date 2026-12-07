@@ -1,46 +1,107 @@
-import { createContext, useCallback, useContext, useMemo } from 'react';
-import usePersistedState from '@/hooks/usePersistedState';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { get, post } from '../services/api.js';
 import { useAuth } from './AuthContext';
-
-// Favorites are stored per user: { [userId]: [petId, ...] }
+import { adaptPet } from './PetsContext';
 
 const FavoritesContext = createContext(null);
 
-const seedFavorites = { 'u-buyer': ['p-2', 'p-9', 'p-4'] };
+const defaultFavoritesValue = {
+  favoriteIds: [],
+  favorites: [],
+  isFavorite: () => false,
+  toggleFavorite: async () => null,
+  loading: false,
+  loadFavoriteIds: async () => {},
+  loadFavorites: async () => [],
+};
 
 export function FavoritesProvider({ children }) {
   const { user } = useAuth();
-  const [favoritesByUser, setFavoritesByUser] = usePersistedState('favorites', seedFavorites);
+  const [favoriteIds, setFavoriteIds] = useState([]);
+  const [favorites, setFavorites] = useState([]);
+  const [loading, setLoading] = useState(false);
 
-  const favoriteIds = useMemo(
-    () => (user ? favoritesByUser[user.id] ?? [] : []),
-    [user, favoritesByUser]
+  const loadFavoriteIds = useCallback(async () => {
+    if (!user) {
+      setFavoriteIds([]);
+      return;
+    }
+    setLoading(true);
+    try {
+      const data = await get('/favorites/ids');
+      setFavoriteIds((data.data ?? []).map(String));
+    } catch {
+      setFavoriteIds([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [user]);
+
+  const loadFavorites = useCallback(async () => {
+    if (!user) {
+      setFavorites([]);
+      return [];
+    }
+    setLoading(true);
+    try {
+      const data = await get('/favorites');
+      const adapted = (data.data ?? []).filter(Boolean).map(adaptPet);
+      setFavorites(adapted);
+      setFavoriteIds(adapted.map((p) => p.id));
+      return adapted;
+    } catch {
+      setFavorites([]);
+      return [];
+    } finally {
+      setLoading(false);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    loadFavoriteIds();
+  }, [loadFavoriteIds]);
+
+  const isFavorite = useCallback(
+    (petId) => favoriteIds.includes(String(petId)),
+    [favoriteIds]
   );
 
-  const isFavorite = useCallback((petId) => favoriteIds.includes(petId), [favoriteIds]);
-
-  // Returns true when the pet was added, false when removed, null when nobody is logged in.
   const toggleFavorite = useCallback(
-    (petId) => {
+    async (petId) => {
       if (!user) return null;
-      const exists = favoriteIds.includes(petId);
-      setFavoritesByUser((current) => ({
-        ...current,
-        [user.id]: exists ? favoriteIds.filter((id) => id !== petId) : [...favoriteIds, petId],
-      }));
-      return !exists;
+      const targetId = String(petId);
+      const data = await post(`/favorites/${targetId}/toggle`);
+      const isFavoriteNow = Boolean(data.data?.isFavorite);
+      setFavoriteIds((current) =>
+        isFavoriteNow
+          ? Array.from(new Set([...current, targetId]))
+          : current.filter((id) => id !== targetId)
+      );
+      if (!isFavoriteNow) {
+        setFavorites((current) => current.filter((p) => p.id !== targetId));
+      }
+      return isFavoriteNow;
     },
-    [user, favoriteIds, setFavoritesByUser]
+    [user]
   );
 
   const value = useMemo(
-    () => ({ favoriteIds, isFavorite, toggleFavorite }),
-    [favoriteIds, isFavorite, toggleFavorite]
+    () => ({
+      favoriteIds,
+      favorites,
+      isFavorite,
+      toggleFavorite,
+      loading,
+      loadFavoriteIds,
+      loadFavorites,
+    }),
+    [favoriteIds, favorites, isFavorite, toggleFavorite, loading, loadFavoriteIds, loadFavorites]
   );
 
   return <FavoritesContext.Provider value={value}>{children}</FavoritesContext.Provider>;
 }
 
 export function useFavorites() {
-  return useContext(FavoritesContext);
+  const context = useContext(FavoritesContext);
+  return context ?? defaultFavoritesValue;
 }

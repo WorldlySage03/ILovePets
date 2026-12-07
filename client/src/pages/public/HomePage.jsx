@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
@@ -59,9 +59,13 @@ export default function HomePage() {
   useDocumentTitle();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { publicPets } = usePets();
+  const { publicPets, fetchPets } = usePets();
   const { reports } = useReports();
   const { location } = useUserLocation();
+
+  useEffect(() => {
+    fetchPets().catch(() => {});
+  }, [fetchPets]);
 
   const [query, setQuery] = useState('');
   const [species, setSpecies] = useState('');

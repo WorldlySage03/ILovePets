@@ -1,0 +1,72 @@
+import express from 'express';
+import helmet from 'helmet';
+import cors from 'cors';
+import mongoSanitize from 'express-mongo-sanitize';
+import { errorHandler } from './middleware/errorHandler.js';
+import { generalLimiter } from './middleware/rateLimiters.js';
+import { env } from './config/env.js';
+
+import authRoutes from './routes/auth.routes.js';
+import userRoutes from './routes/users.routes.js';
+import petRoutes from './routes/pets.routes.js';
+import favoriteRoutes from './routes/favorites.routes.js';
+import applicationRoutes from './routes/applications.routes.js';
+import strayReportRoutes from './routes/stray-reports.routes.js';
+import notificationRoutes from './routes/notifications.routes.js';
+import chatRoutes from './routes/chat.routes.js';
+import adminRoutes from './routes/admin.routes.js';
+import uploadRoutes from './routes/uploads.routes.js';
+
+export function createApp() {
+  const app = express();
+
+  // Security middleware
+  app.use(helmet());
+  app.use(
+    cors({
+      origin: (origin, callback) => {
+        const allowed = [
+          'http://localhost:5173',
+          'http://127.0.0.1:5173',
+          env.CLIENT_ORIGIN,
+        ].filter(Boolean);
+        if (!origin || allowed.includes(origin)) {
+          callback(null, true);
+        } else {
+          callback(new Error('Not allowed by CORS'));
+        }
+      },
+      credentials: true,
+    })
+  );
+  app.use(express.json({ limit: '2mb' }));
+  app.use(mongoSanitize());
+  app.use(generalLimiter);
+
+  // Health check
+  app.get('/health', (_req, res) => {
+    res.json({ success: true, message: 'ILovePets API is running' });
+  });
+
+  // API routes (base path /api)
+  app.use('/api/auth', authRoutes);
+  app.use('/api/users', userRoutes);
+  app.use('/api/pets', petRoutes);
+  app.use('/api/favorites', favoriteRoutes);
+  app.use('/api/applications', applicationRoutes);
+  app.use('/api/stray-reports', strayReportRoutes);
+  app.use('/api/notifications', notificationRoutes);
+  app.use('/api/chat', chatRoutes);
+  app.use('/api/admin', adminRoutes);
+  app.use('/api/uploads', uploadRoutes);
+
+  // 404
+  app.use((_req, res) => {
+    res.status(404).json({ success: false, message: 'Route not found' });
+  });
+
+  // Central error handler
+  app.use(errorHandler);
+
+  return app;
+}

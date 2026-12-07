@@ -13,7 +13,17 @@ export default function NotificationsPage() {
   const { location } = useUserLocation();
 
   let body;
-  if (!alertsEnabled) {
+  if (alerts.length > 0) {
+    body = (
+      <ul className="space-y-3">
+        {alerts.map((alert) => (
+          <li key={alert.id}>
+            <AlertItem alert={alert} onOpen={markRead} />
+          </li>
+        ))}
+      </ul>
+    );
+  } else if (!alertsEnabled) {
     body = (
       <EmptyState
         icon={BellOff}
@@ -33,7 +43,7 @@ export default function NotificationsPage() {
         <Button to={ROUTES.account.profile}>Save my location</Button>
       </EmptyState>
     );
-  } else if (alerts.length === 0) {
+  } else {
     body = (
       <EmptyState
         icon={BellRing}
@@ -44,16 +54,6 @@ export default function NotificationsPage() {
           View the rescue board
         </Button>
       </EmptyState>
-    );
-  } else {
-    body = (
-      <ul className="space-y-3">
-        {alerts.map((alert) => (
-          <li key={alert.id}>
-            <AlertItem alert={alert} onOpen={markRead} />
-          </li>
-        ))}
-      </ul>
     );
   }
 

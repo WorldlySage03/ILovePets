@@ -17,6 +17,7 @@ import ReportStrayPage from '@/pages/public/ReportStrayPage';
 import ForgotPasswordPage from '@/pages/auth/ForgotPasswordPage';
 import LoginPage from '@/pages/auth/LoginPage';
 import RegisterPage from '@/pages/auth/RegisterPage';
+import AdminAuthPage from '@/pages/auth/AdminAuthPage';
 
 import MyReportsPage from '@/pages/account/MyReportsPage';
 import NotificationsPage from '@/pages/account/NotificationsPage';
@@ -58,6 +59,7 @@ export default function AppRouter() {
           <Route element={<AuthLayout />}>
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
+            <Route path="/register/admin" element={<AdminAuthPage />} />
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           </Route>
         </Route>

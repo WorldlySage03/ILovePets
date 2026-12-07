@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, ImagePlus, X } from 'lucide-react';
+import LocationPicker from '@/components/location/LocationPicker';
 import {
   Button,
   Card,
@@ -15,18 +16,19 @@ import { useAuth } from '@/context/AuthContext';
 import { usePets } from '@/context/PetsContext';
 import { useToast } from '@/context/ToastContext';
 import useDocumentTitle from '@/hooks/useDocumentTitle';
-import { CITIES, getAreas } from '@/data/locations';
-import { GENDERS, LISTING_TYPES, MAX_PHOTOS, MEDICAL_TAGS, MODERATION, SPECIES } from '@/config/constants';
+import { getAreaCoords } from '@/data/locations';
+import { GENDERS, LISTING_TYPES, MAX_PHOTOS, MEDICAL_TAGS, SPECIES } from '@/config/constants';
 import { ROUTES } from '@/config/routes';
 import { cn } from '@/utils/cn';
-import { resizeImage } from '@/utils/image';
+import { toGeoJSON } from '@/utils/geo';
+import { uploadImage } from '@/services/storage';
 
 const typeChoices = [
   { value: LISTING_TYPES.ADOPTION, title: 'Adoption', text: 'Free. Buyers message you on WhatsApp to adopt.' },
   { value: LISTING_TYPES.SALE, title: 'For sale', text: 'Set a price in BDT. Buyers contact you to negotiate.' },
 ];
 
-function buildForm(pet) {
+function buildForm(pet, fallbackPhone = '') {
   if (!pet) {
     return {
       listingType: LISTING_TYPES.ADOPTION,
@@ -36,15 +38,16 @@ function buildForm(pet) {
       gender: 'Male',
       ageValue: '',
       ageUnit: 'months',
-      city: '',
-      area: '',
+      location: null,
       price: '',
+      contactWhatsApp: fallbackPhone,
       description: '',
       medicalRecords: [],
       photos: [],
     };
   }
   const inYears = pet.ageMonths >= 12 && pet.ageMonths % 12 === 0;
+  const fallbackCoords = pet.coords || getAreaCoords(pet.city, pet.area);
   return {
     listingType: pet.listingType,
     name: pet.name,
@@ -53,12 +56,22 @@ function buildForm(pet) {
     gender: pet.gender,
     ageValue: String(inYears ? pet.ageMonths / 12 : pet.ageMonths),
     ageUnit: inYears ? 'years' : 'months',
-    city: pet.city,
-    area: pet.area,
+    location: fallbackCoords
+      ? {
+          city: pet.city,
+          area: pet.area,
+          lat: fallbackCoords.lat,
+          lng: fallbackCoords.lng,
+          label: pet.area && pet.city ? `${pet.area}, ${pet.city}` : pet.area || pet.city,
+          placeId: pet.placeId || '',
+          source: 'preset',
+        }
+      : null,
     price: pet.price ? String(pet.price) : '',
+    contactWhatsApp: pet.contactWhatsApp || fallbackPhone,
     description: pet.description,
     medicalRecords: pet.medicalRecords,
-    photos: pet.photos ?? [],
+    photos: (pet.photos ?? []).map((p) => (typeof p === 'string' ? { url: p, storagePath: p } : p)),
   };
 }
 
@@ -71,12 +84,43 @@ export default function ListingFormPage() {
   const { getPet, addPet, updatePet } = usePets();
   const toast = useToast();
 
-  const existing = isEdit ? getPet(id) : null;
-  const [form, setForm] = useState(() => buildForm(existing));
+  const [existing, setExisting] = useState(null);
+  const [existingLoading, setExistingLoading] = useState(isEdit);
+  const [form, setForm] = useState(() => buildForm(null, user?.phone || ''));
   const [errors, setErrors] = useState({});
   const [photoError, setPhotoError] = useState('');
+  const [uploadingPhotos, setUploadingPhotos] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   useDocumentTitle(isEdit ? 'Edit listing' : 'Add listing');
+
+  // Fetch existing pet for edit mode.
+  useEffect(() => {
+    if (!isEdit) return;
+    let cancelled = false;
+    async function load() {
+      setExistingLoading(true);
+      try {
+        const data = await getPet(id);
+        if (!cancelled) setExisting(data);
+      } catch {
+        if (!cancelled) setExisting(null);
+      } finally {
+        if (!cancelled) setExistingLoading(false);
+      }
+    }
+    load();
+    return () => { cancelled = true; };
+  }, [id, getPet, isEdit]);
+
+  // Initialize form from existing pet when it loads.
+  useEffect(() => {
+    if (existing) {
+      setForm(buildForm(existing, user?.phone || ''));
+    }
+  }, [existing, user?.phone]);
+
+  if (isEdit && existingLoading) return null;
 
   if (isEdit && (!existing || existing.sellerId !== user?.id)) {
     return (
@@ -105,11 +149,14 @@ export default function ListingFormPage() {
     event.target.value = '';
     if (files.length === 0) return;
     setPhotoError('');
+    setUploadingPhotos(true);
     try {
-      const added = await Promise.all(files.map((file) => resizeImage(file)));
+      const added = await Promise.all(files.map((file) => uploadImage(file, 'pets')));
       setForm((current) => ({ ...current, photos: [...current.photos, ...added].slice(0, MAX_PHOTOS) }));
     } catch (error) {
       setPhotoError(error.message);
+    } finally {
+      setUploadingPhotos(false);
     }
   }
 
@@ -125,44 +172,61 @@ export default function ListingFormPage() {
     if (form.name.trim().length < 2) next.name = 'Enter the pet name.';
     if (!form.breed.trim()) next.breed = 'Enter the breed (or "Local mix").';
     if (!(Number(form.ageValue) > 0)) next.ageValue = 'Enter the age.';
-    if (!form.city) next.city = 'Choose a city.';
-    if (form.city && !form.area) next.area = 'Choose an area.';
+    if (!form.location) next.location = 'Choose the pet location.';
     if (isSale && !(Number(form.price) > 0)) next.price = 'Enter a price in BDT.';
+    if (!form.contactWhatsApp.trim()) next.contactWhatsApp = 'Enter a WhatsApp / phone number.';
     if (form.description.trim().length < 20) next.description = 'Write at least 20 characters about the pet.';
     return next;
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
     const next = validate();
     setErrors(next);
     if (Object.keys(next).length > 0) return;
 
     const age = Number(form.ageValue);
+    const loc = form.location;
+
     const data = {
-      name: form.name.trim(),
-      species: form.species,
+      title: form.name.trim(),
+      species: form.species.toLowerCase(),
       breed: form.breed.trim(),
-      gender: form.gender,
+      gender: form.gender.toLowerCase(),
       ageMonths: form.ageUnit === 'years' ? Math.round(age * 12) : Math.round(age),
-      city: form.city,
-      area: form.area,
       listingType: form.listingType,
       price: isSale ? Number(form.price) : null,
       description: form.description.trim(),
-      medicalRecords: form.medicalRecords,
-      photos: form.photos,
+      medicalRecords: form.medicalRecords.map((tag) => tag.toLowerCase().replace(' ', '-')),
+      photos: form.photos.map((item) =>
+        typeof item === 'string' ? { url: item, storagePath: item } : item
+      ),
+      contactWhatsApp: form.contactWhatsApp.trim(),
+      location: {
+        type: 'Point',
+        coordinates: toGeoJSON(loc),
+        address: loc.area || loc.label || '',
+        city: loc.city || '',
+        ...(loc.placeId ? { placeId: loc.placeId } : {}),
+      },
     };
 
-    if (isEdit) {
-      // Any edit goes back to the admin for review.
-      updatePet(existing.id, { ...data, moderationStatus: MODERATION.PENDING });
-      toast.success('Listing updated and sent to an admin for review.');
-    } else {
-      addPet(data, user);
-      toast.success('Listing submitted. It will appear publicly once an admin approves it.');
+    setSubmitting(true);
+    try {
+      if (isEdit) {
+        // Any edit goes back to the admin for review.
+        await updatePet(existing.id, data);
+        toast.success('Listing updated and sent to an admin for review.');
+      } else {
+        await addPet(data);
+        toast.success('Listing submitted. It will appear publicly once an admin approves it.');
+      }
+      navigate(ROUTES.seller.listings);
+    } catch (error) {
+      toast.error(error.message || 'Could not save listing. Please try again.');
+    } finally {
+      setSubmitting(false);
     }
-    navigate(ROUTES.seller.listings);
   }
 
   return (
@@ -172,7 +236,7 @@ export default function ListingFormPage() {
         Back to my listings
       </Link>
       <PageHeader
-        title={isEdit ? `Edit ${existing.name}` : 'Add a listing'}
+        title={isEdit ? `Edit ${existing?.name}` : 'Add a listing'}
         description="One form for both adoption and sale listings. Admins review every listing before it goes live."
       />
 
@@ -254,29 +318,6 @@ export default function ListingFormPage() {
               <div className="hidden sm:block" />
             )}
 
-            <Select
-              label="City"
-              required
-              value={form.city}
-              onChange={(event) => {
-                setField('city', event.target.value);
-                setField('area', '');
-              }}
-              options={CITIES}
-              placeholder="Select city"
-              error={errors.city}
-            />
-            <Select
-              label="Area"
-              required
-              value={form.area}
-              onChange={(event) => setField('area', event.target.value)}
-              options={getAreas(form.city).map((area) => area.name)}
-              placeholder={form.city ? 'Select area' : 'Choose a city first'}
-              disabled={!form.city}
-              error={errors.area}
-            />
-
             <Textarea
               className="sm:col-span-2"
               label="Description"
@@ -285,6 +326,20 @@ export default function ListingFormPage() {
               onChange={(event) => setField('description', event.target.value)}
               error={errors.description}
               placeholder="Temperament, habits, diet, reason for rehoming, anything a new owner should know."
+            />
+          </div>
+        </Card>
+
+        <Card>
+          <h2 className="text-lg font-semibold text-slate-900">Location</h2>
+          <p className="mt-1 text-sm text-slate-500">
+            Pin where the pet is located or choose a city and area.
+          </p>
+          <div className="mt-4">
+            <LocationPicker
+              value={form.location}
+              onChange={(nextLoc) => setField('location', nextLoc)}
+              error={errors.location}
             />
           </div>
         </Card>
@@ -306,42 +361,67 @@ export default function ListingFormPage() {
 
         <Card>
           <h2 className="text-lg font-semibold text-slate-900">Photos</h2>
-          <p className="mt-1 text-sm text-slate-500">Up to {MAX_PHOTOS} photos. The first one is the cover.</p>
+          <p className="mt-1 text-sm text-slate-500">
+            Up to {MAX_PHOTOS} photos (max 5 MB each, uploaded to Cloudinary). The first one is the cover.
+          </p>
           <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {form.photos.map((photo, index) => (
-              <div key={`${index}-${photo.slice(-16)}`} className="relative">
-                <img src={photo} alt={`Pet photo ${index + 1}`} className="aspect-square w-full rounded-lg object-cover" />
-                <button
-                  type="button"
-                  onClick={() => removePhoto(index)}
-                  aria-label={`Remove photo ${index + 1}`}
-                  className="absolute right-1.5 top-1.5 rounded-full bg-white p-1 text-slate-700 shadow"
-                >
-                  <X className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </div>
-            ))}
+            {form.photos.map((photo, index) => {
+              const photoUrl = typeof photo === 'string' ? photo : photo.url;
+              return (
+                <div key={`${index}-${photoUrl.slice(-16)}`} className="relative">
+                  <img src={photoUrl} alt={`Pet photo ${index + 1}`} className="aspect-square w-full rounded-lg object-cover" />
+                  <button
+                    type="button"
+                    onClick={() => removePhoto(index)}
+                    aria-label={`Remove photo ${index + 1}`}
+                    className="absolute right-1.5 top-1.5 rounded-full bg-white p-1 text-slate-700 shadow"
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
+              );
+            })}
             {form.photos.length < MAX_PHOTOS && (
               <label className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-slate-300 text-sm text-slate-600 hover:bg-slate-50">
                 <ImagePlus className="h-6 w-6" aria-hidden="true" />
-                Add photo
-                <input type="file" accept="image/*" multiple onChange={handlePhotos} className="sr-only" />
+                {uploadingPhotos ? 'Uploading…' : 'Add photo'}
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  disabled={uploadingPhotos}
+                  onChange={handlePhotos}
+                  className="sr-only"
+                />
               </label>
             )}
           </div>
           {photoError && <p className="mt-2 text-sm text-red-600">{photoError}</p>}
         </Card>
 
-        <p className="text-sm text-slate-600">
-          Buyers will contact you on <strong>{user.phone}</strong>. Change it from your profile.
-        </p>
+        <Input
+          label="WhatsApp / contact number"
+          required
+          type="tel"
+          value={form.contactWhatsApp}
+          onChange={(event) => setField('contactWhatsApp', event.target.value)}
+          error={errors.contactWhatsApp}
+          placeholder="01XXXXXXXXX"
+          hint="Buyers contact you on this number via WhatsApp or phone."
+        />
 
         <div className="flex flex-col-reverse gap-3 sm:flex-row">
           <Button to={ROUTES.seller.listings} variant="outline" size="lg">
             Cancel
           </Button>
-          <Button type="submit" size="lg">
-            {isEdit ? 'Save and send for review' : 'Submit for approval'}
+          <Button type="submit" size="lg" disabled={submitting || uploadingPhotos}>
+            {uploadingPhotos
+              ? 'Uploading photos…'
+              : submitting
+                ? 'Saving…'
+                : isEdit
+                  ? 'Save and send for review'
+                  : 'Submit for approval'}
           </Button>
         </div>
       </form>

@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ClipboardList, MessageCircle } from 'lucide-react';
 import ListingTypeBadge from '@/components/pets/ListingTypeBadge';
@@ -15,10 +16,29 @@ import { formatDate } from '@/utils/format';
 export default function MyRequestsPage() {
   useDocumentTitle('My requests');
   const { user } = useAuth();
-  const { requests } = useRequests();
+  const { requests, fetchMine } = useRequests();
   const { getPet } = usePets();
+  const [petCache, setPetCache] = useState({});
+  const [petLoading, setPetLoading] = useState({});
+
+  useEffect(() => {
+    fetchMine();
+  }, [fetchMine]);
 
   const mine = requests.filter((item) => item.applicantId === user.id);
+
+  async function loadPet(petId) {
+    if (petCache[petId]) return;
+    setPetLoading((prev) => ({ ...prev, [petId]: true }));
+    try {
+      const pet = await getPet(petId);
+      if (pet) setPetCache((prev) => ({ ...prev, [petId]: pet }));
+    } catch {
+      // ignore
+    } finally {
+      setPetLoading((prev) => { const next = { ...prev }; delete next[petId]; return next; });
+    }
+  }
 
   return (
     <>
@@ -38,7 +58,11 @@ export default function MyRequestsPage() {
       ) : (
         <ul className="space-y-4">
           {mine.map((item) => {
-            const pet = getPet(item.petId);
+            const pet = petCache[item.petId];
+            const isLoading = petLoading[item.petId];
+            if (!pet && !isLoading) {
+              loadPet(item.petId);
+            }
             return (
               <li key={item.id}>
                 <Card>

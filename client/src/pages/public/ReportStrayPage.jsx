@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { BellRing, CircleCheck, ImagePlus, Trash2 } from 'lucide-react';
 import LocationPicker from '@/components/location/LocationPicker';
 import SpeciesIcon from '@/components/pets/SpeciesIcon';
@@ -8,11 +8,12 @@ import { useAuth } from '@/context/AuthContext';
 import { useNotifications } from '@/context/NotificationContext';
 import { useReports } from '@/context/ReportsContext';
 import { useUserLocation } from '@/context/UserLocationContext';
+import { useToast } from '@/context/ToastContext';
 import useDocumentTitle from '@/hooks/useDocumentTitle';
 import { RESCUE_ALERT_RADIUS_KM, STRAY_ANIMALS, URGENCY_LEVELS } from '@/config/constants';
 import { ROUTES } from '@/config/routes';
 import { cn } from '@/utils/cn';
-import { resizeImage } from '@/utils/image';
+import { uploadImage } from '@/services/storage';
 import { isBdPhone } from '@/utils/validators';
 
 const choiceClass = (active) =>
@@ -24,9 +25,12 @@ const choiceClass = (active) =>
 export default function ReportStrayPage() {
   useDocumentTitle('Report a stray');
   const { user } = useAuth();
+  const navigate = useNavigate();
+  const routerLocation = useLocation();
   const { addReport } = useReports();
   const { location: savedLocation } = useUserLocation();
   const { countPeopleToAlert } = useNotifications();
+  const toast = useToast();
 
   const [form, setForm] = useState({
     animal: 'Dog',
@@ -39,8 +43,10 @@ export default function ReportStrayPage() {
   const [animalLocation, setAnimalLocation] = useState(null);
   const [photo, setPhoto] = useState(null);
   const [photoError, setPhotoError] = useState('');
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [errors, setErrors] = useState({});
   const [submitted, setSubmitted] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
 
   const toAlert = animalLocation ? countPeopleToAlert(animalLocation) : null;
 
@@ -53,11 +59,18 @@ export default function ReportStrayPage() {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
+    if (!user) {
+      setPhotoError('Please log in first to upload a photo, or submit your report after logging in.');
+      return;
+    }
     setPhotoError('');
+    setUploadingPhoto(true);
     try {
-      setPhoto(await resizeImage(file));
+      setPhoto(await uploadImage(file, 'strays'));
     } catch (error) {
       setPhotoError(error.message);
+    } finally {
+      setUploadingPhoto(false);
     }
   }
 
@@ -70,26 +83,38 @@ export default function ReportStrayPage() {
     return next;
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
+    if (!user) {
+      toast.info('Log in to submit a stray report.');
+      navigate(ROUTES.login, { state: { from: routerLocation } });
+      return;
+    }
     const next = validate();
     setErrors(next);
     if (Object.keys(next).length > 0) return;
 
     const notified = countPeopleToAlert(animalLocation);
-    const report = addReport({
-      animal: form.animal,
-      urgency: form.urgency,
-      location: animalLocation,
-      landmark: form.landmark.trim(),
-      description: form.description.trim(),
-      photo,
-      reporterId: user?.id ?? null,
-      reporterName: form.name.trim(),
-      reporterPhone: form.phone.trim(),
-    });
-    setSubmitted({ report, notified });
-    window.scrollTo(0, 0);
+    setSubmitting(true);
+    try {
+      const report = await addReport({
+        animal: form.animal,
+        urgency: form.urgency,
+        location: animalLocation,
+        landmark: form.landmark.trim(),
+        description: form.description.trim(),
+        photo,
+        reporterId: user?.id ?? null,
+        reporterName: form.name.trim(),
+        reporterPhone: form.phone.trim(),
+      });
+      setSubmitted({ report, notified });
+      window.scrollTo(0, 0);
+    } catch (error) {
+      toast.error(error.message || 'Could not submit report. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   function handleReset() {
@@ -207,7 +232,11 @@ export default function ReportStrayPage() {
               <p className="mb-1.5 text-sm font-medium text-slate-700">Photo (optional)</p>
               {photo ? (
                 <div className="flex items-center gap-4">
-                  <img src={photo} alt="Preview of the reported animal" className="h-24 w-24 rounded-lg object-cover" />
+                  <img
+                    src={typeof photo === 'string' ? photo : photo.url}
+                    alt="Preview of the reported animal"
+                    className="h-24 w-24 rounded-lg object-cover"
+                  />
                   <Button variant="dangerOutline" size="sm" onClick={() => setPhoto(null)}>
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
                     Remove photo
@@ -216,8 +245,14 @@ export default function ReportStrayPage() {
               ) : (
                 <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-slate-300 px-4 py-6 text-sm text-slate-600 hover:bg-slate-50">
                   <ImagePlus className="h-5 w-5" aria-hidden="true" />
-                  Choose a photo
-                  <input type="file" accept="image/*" onChange={handlePhoto} className="sr-only" />
+                  {uploadingPhoto ? 'Uploading photo…' : 'Choose a photo (optional, max 5 MB)'}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    disabled={uploadingPhoto}
+                    onChange={handlePhoto}
+                    className="sr-only"
+                  />
                 </label>
               )}
               {photoError && <p className="mt-1.5 text-sm text-red-600">{photoError}</p>}
@@ -267,8 +302,8 @@ export default function ReportStrayPage() {
             </div>
           </Card>
 
-          <Button type="submit" size="lg" className="w-full sm:w-auto">
-            Submit report
+          <Button type="submit" size="lg" className="w-full sm:w-auto" disabled={submitting || uploadingPhoto}>
+            {uploadingPhoto ? 'Uploading photo…' : submitting ? 'Submitting…' : 'Submit report'}
           </Button>
         </div>
 

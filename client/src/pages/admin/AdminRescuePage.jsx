@@ -64,10 +64,14 @@ export default function AdminRescuePage() {
     setEditing(null);
   }
 
-  function handleSave(event) {
+  async function handleSave(event) {
     event.preventDefault();
-    updateReportStatus(editing.id, nextStatus, note);
-    toast.success(`Report updated: ${REPORT_STATUS_LABELS[nextStatus]}.`);
+    try {
+      await updateReportStatus(editing.id, nextStatus, note);
+      toast.success(`Report updated: ${REPORT_STATUS_LABELS[nextStatus]}.`);
+    } catch {
+      toast.error('Could not update report. Please try again.');
+    }
     closeEditor();
   }
 

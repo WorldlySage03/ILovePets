@@ -12,6 +12,7 @@ export default function RequestPetModal({ pet, open, onClose }) {
   const toast = useToast();
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   const isAdoption = pet.listingType === LISTING_TYPES.ADOPTION;
 
@@ -21,15 +22,24 @@ export default function RequestPetModal({ pet, open, onClose }) {
     onClose();
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
     if (message.trim().length < 10) {
       setError('Please write at least a short sentence (10 characters).');
       return;
     }
-    createRequest({ pet, applicant: user, message });
-    toast.success(`Your ${isAdoption ? 'adoption' : 'purchase'} request was sent to ${pet.sellerName}.`);
-    handleClose();
+    setSubmitting(true);
+    try {
+      await createRequest({ petId: pet.id, message });
+      toast.success(
+        `Your ${isAdoption ? 'adoption' : 'purchase'} request was sent to ${pet.sellerName}.`
+      );
+      handleClose();
+    } catch {
+      setError('Could not send request. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -43,8 +53,8 @@ export default function RequestPetModal({ pet, open, onClose }) {
           <Button variant="outline" onClick={handleClose}>
             Cancel
           </Button>
-          <Button type="submit" form="request-form">
-            Send request
+          <Button type="submit" form="request-form" disabled={submitting}>
+            {submitting ? 'Sending…' : 'Send request'}
           </Button>
         </>
       }

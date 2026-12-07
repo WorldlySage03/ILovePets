@@ -14,23 +14,39 @@ export default function LocationEditor({ onDone, onCancel }) {
   const toast = useToast();
   const [draft, setDraft] = useState(location);
 
+  const [saving, setSaving] = useState(false);
+
   const unchanged = draft && location && draft.lat === location.lat && draft.lng === location.lng;
 
-  function handleSave() {
-    saveLocation(draft);
-    toast.success(
-      user
-        ? `Location saved. You will get rescue alerts within ${RESCUE_ALERT_RADIUS_KM} km.`
-        : 'Location saved on this device. Log in to receive rescue alerts.'
-    );
-    onDone?.();
+  async function handleSave() {
+    setSaving(true);
+    try {
+      await saveLocation(draft);
+      toast.success(
+        user
+          ? `Location saved. You will get rescue alerts within ${RESCUE_ALERT_RADIUS_KM} km.`
+          : 'Location saved on this device. Log in to receive rescue alerts.'
+      );
+      onDone?.();
+    } catch {
+      toast.error('Could not save location. Please try again.');
+    } finally {
+      setSaving(false);
+    }
   }
 
-  function handleRemove() {
-    clearLocation();
-    setDraft(null);
-    toast.info('Saved location removed.');
-    onDone?.();
+  async function handleRemove() {
+    setSaving(true);
+    try {
+      await clearLocation();
+      setDraft(null);
+      toast.info('Saved location removed.');
+      onDone?.();
+    } catch {
+      toast.error('Could not remove location. Please try again.');
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -49,12 +65,12 @@ export default function LocationEditor({ onDone, onCancel }) {
           </Button>
         )}
         {location && (
-          <Button variant="dangerOutline" onClick={handleRemove}>
+          <Button variant="dangerOutline" onClick={handleRemove} disabled={saving}>
             Remove location
           </Button>
         )}
-        <Button onClick={handleSave} disabled={!draft || unchanged}>
-          Save location
+        <Button onClick={handleSave} disabled={!draft || unchanged || saving}>
+          {saving ? 'Saving…' : 'Save location'}
         </Button>
       </div>
     </div>

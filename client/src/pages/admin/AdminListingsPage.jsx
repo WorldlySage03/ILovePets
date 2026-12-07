@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Search, ShieldCheck } from 'lucide-react';
 import ListingTypeBadge from '@/components/pets/ListingTypeBadge';
@@ -26,11 +26,15 @@ import { formatDate, formatPrice } from '@/utils/format';
 
 export default function AdminListingsPage() {
   useDocumentTitle('Moderate listings');
-  const { pets, setModeration, deletePet } = usePets();
+  const { pets, fetchAdminPets, setModeration, deletePet } = usePets();
   const toast = useToast();
   const [tab, setTab] = useState(MODERATION.PENDING);
   const [query, setQuery] = useState('');
   const [toDelete, setToDelete] = useState(null);
+
+  useEffect(() => {
+    fetchAdminPets().catch(() => {});
+  }, [fetchAdminPets]);
 
   const count = (status) => pets.filter((pet) => pet.moderationStatus === status).length;
   const term = query.trim().toLowerCase();
@@ -47,14 +51,24 @@ export default function AdminListingsPage() {
     { value: 'all', label: `All (${pets.length})` },
   ];
 
-  function decide(pet, status) {
-    setModeration(pet.id, status);
-    toast.success(status === MODERATION.APPROVED ? `${pet.name} approved and live.` : `${pet.name} hidden from the public.`);
+  async function decide(pet, status) {
+    try {
+      await setModeration(pet.id, status);
+      toast.success(
+        status === MODERATION.APPROVED ? `${pet.name} approved and live.` : `${pet.name} hidden from the public.`
+      );
+    } catch {
+      toast.error('Could not update listing. Please try again.');
+    }
   }
 
-  function handleDelete() {
-    deletePet(toDelete.id);
-    toast.success(`${toDelete.name} was deleted.`);
+  async function handleDelete() {
+    try {
+      await deletePet(toDelete.id);
+      toast.success(`${toDelete.name} was deleted.`);
+    } catch {
+      toast.error('Could not delete listing. Please try again.');
+    }
     setToDelete(null);
   }
 

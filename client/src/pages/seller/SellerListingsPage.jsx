@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { CirclePlus, PawPrint } from 'lucide-react';
 import ListingTypeBadge from '@/components/pets/ListingTypeBadge';
@@ -27,10 +27,15 @@ import { formatPrice } from '@/utils/format';
 export default function SellerListingsPage() {
   useDocumentTitle('My listings');
   const { user } = useAuth();
-  const { pets, deletePet, setAvailability } = usePets();
+  const { pets, fetchMyPets, deletePet, setAvailability } = usePets();
   const toast = useToast();
   const [filter, setFilter] = useState('all');
   const [toDelete, setToDelete] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchMyPets().finally(() => setLoading(false));
+  }, [fetchMyPets]);
 
   const mine = pets
     .filter((pet) => pet.sellerId === user.id)
@@ -46,17 +51,27 @@ export default function SellerListingsPage() {
     { value: MODERATION.HIDDEN, label: `Hidden (${count(MODERATION.HIDDEN)})` },
   ];
 
-  function handleMarkPlaced(pet) {
+  async function handleMarkPlaced(pet) {
     const next = pet.listingType === LISTING_TYPES.ADOPTION ? AVAILABILITY.ADOPTED : AVAILABILITY.SOLD;
-    setAvailability(pet.id, next);
-    toast.success(`${pet.name} was marked as ${next}.`);
+    try {
+      await setAvailability(pet.id, next);
+      toast.success(`${pet.name} was marked as ${next}.`);
+    } catch {
+      toast.error('Could not update availability. Please try again.');
+    }
   }
 
-  function handleDelete() {
-    deletePet(toDelete.id);
-    toast.success(`${toDelete.name} was deleted.`);
+  async function handleDelete() {
+    try {
+      await deletePet(toDelete.id);
+      toast.success(`${toDelete.name} was deleted.`);
+    } catch {
+      toast.error('Could not delete listing. Please try again.');
+    }
     setToDelete(null);
   }
+
+  if (loading) return null;
 
   return (
     <>

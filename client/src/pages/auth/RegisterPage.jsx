@@ -42,36 +42,58 @@ export default function RegisterPage() {
     confirm: '',
   });
   const [errors, setErrors] = useState({});
+  const [submitting, setSubmitting] = useState(false);
 
   function setField(key, value) {
     setForm((current) => ({ ...current, [key]: value }));
     setErrors((current) => ({ ...current, [key]: undefined, form: undefined }));
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
     const next = {};
     if (form.name.trim().length < 2) next.name = 'Enter your full name.';
     if (!isEmail(form.email)) next.email = 'Enter a valid email address.';
-    if (!isBdPhone(form.phone)) next.phone = 'Enter a valid Bangladeshi mobile number, for example 01712345678.';
-    if (form.password.length < 6) next.password = 'Use at least 6 characters.';
+    if (!isBdPhone(form.phone))
+      next.phone = 'Enter a valid Bangladeshi mobile number, for example 01712345678.';
+    if (form.password.length < 8)
+      next.password = 'Use at least 8 characters.';
     if (form.confirm !== form.password) next.confirm = 'Passwords do not match.';
     setErrors(next);
     if (Object.keys(next).length > 0) return;
 
+    setSubmitting(true);
     try {
-      const user = register(form);
-      toast.success(`Welcome to ILovePets, ${firstName(user.name)}! Save your location to get rescue alerts.`);
-      navigate(roleHome(user.role), { replace: true });
+      const resolvedUser = await register({
+        name: form.name.trim(),
+        email: form.email.trim(),
+        phone: form.phone.trim(),
+        role: form.role,
+        password: form.password,
+      });
+      toast.success(
+        `Welcome to ILovePets, ${firstName(resolvedUser?.name ?? form.name)}! Save your location to get rescue alerts.`
+      );
+      navigate(roleHome(resolvedUser?.role ?? form.role), { replace: true });
     } catch (error) {
-      setErrors({ form: error.message });
+      const message =
+        error?.code === 'auth/email-already-in-use'
+          ? 'An account with this email already exists. Try logging in instead.'
+          : error?.message || 'Account creation failed. Please try again.';
+      setErrors({ form: message });
+    } finally {
+      setSubmitting(false);
     }
   }
 
   return (
     <>
-      <h1 className="text-3xl font-bold tracking-tight text-slate-900">Create your account</h1>
-      <p className="mt-2 text-slate-600">Join ILovePets to adopt, sell or help animals in need.</p>
+      <h1 className="text-3xl font-bold tracking-tight text-slate-900">
+        Create your account
+      </h1>
+      <p className="mt-2 text-slate-600">
+        Join ILovePets to adopt, sell or help animals in need.
+      </p>
 
       <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-5">
         {errors.form && (
@@ -93,11 +115,21 @@ export default function RegisterPage() {
                   onClick={() => setField('role', value)}
                   className={cn(
                     'rounded-xl border p-4 text-left',
-                    active ? 'border-primary-600 bg-primary-50' : 'border-slate-300 bg-white hover:bg-slate-50'
+                    active
+                      ? 'border-primary-600 bg-primary-50'
+                      : 'border-slate-300 bg-white hover:bg-slate-50'
                   )}
                 >
-                  <Icon className={cn('h-5 w-5', active ? 'text-primary-700' : 'text-slate-500')} aria-hidden="true" />
-                  <span className="mt-2 block text-sm font-semibold text-slate-900">{title}</span>
+                  <Icon
+                    className={cn(
+                      'h-5 w-5',
+                      active ? 'text-primary-700' : 'text-slate-500'
+                    )}
+                    aria-hidden="true"
+                  />
+                  <span className="mt-2 block text-sm font-semibold text-slate-900">
+                    {title}
+                  </span>
                   <span className="mt-0.5 block text-xs text-slate-500">{text}</span>
                 </button>
               );
@@ -155,8 +187,13 @@ export default function RegisterPage() {
           />
         </div>
 
-        <Button type="submit" size="lg" className="w-full">
-          Create account
+        <Button
+          type="submit"
+          size="lg"
+          className="w-full"
+          disabled={submitting}
+        >
+          {submitting ? 'Creating account...' : 'Create account'}
         </Button>
       </form>
 

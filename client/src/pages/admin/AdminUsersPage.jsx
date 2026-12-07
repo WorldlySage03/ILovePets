@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { MapPin, Search, Users } from 'lucide-react';
 import { Avatar, Badge, Button, EmptyState, Input, PageHeader, Select, TBody, THead, Table, Td, Th } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
@@ -11,10 +11,29 @@ const roleOptions = Object.values(ROLES).map((role) => ({ value: role, label: RO
 
 export default function AdminUsersPage() {
   useDocumentTitle('Manage users');
-  const { user: me, users, updateUser } = useAuth();
+  const { user: me, updateUser, fetchUsers } = useAuth();
   const toast = useToast();
   const [query, setQuery] = useState('');
   const [role, setRole] = useState('');
+  const [users, setUsers] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      setLoading(true);
+      try {
+        const data = await fetchUsers();
+        if (!cancelled) setUsers(data);
+      } catch {
+        if (!cancelled) setUsers([]);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+    load();
+    return () => { cancelled = true; };
+  }, [fetchUsers]);
 
   const term = query.trim().toLowerCase();
   const visible = users
@@ -22,16 +41,32 @@ export default function AdminUsersPage() {
     .filter((person) => !term || `${person.name} ${person.email} ${person.phone}`.toLowerCase().includes(term))
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
-  function handleRoleChange(person, nextRole) {
-    updateUser(person.id, { role: nextRole });
-    toast.success(`${person.name} is now ${ROLE_LABELS[nextRole]}.`);
+  async function handleRoleChange(person, nextRole) {
+    try {
+      const updated = await updateUser(person.id, { role: nextRole });
+      setUsers((current) =>
+        current.map((u) => (u.id === person.id ? { ...u, ...updated } : u))
+      );
+      toast.success(`${person.name} is now ${ROLE_LABELS[nextRole]}.`);
+    } catch {
+      toast.error('Could not update role. Please try again.');
+    }
   }
 
-  function handleToggleStatus(person) {
-    const suspend = person.status !== 'suspended';
-    updateUser(person.id, { status: suspend ? 'suspended' : 'active' });
-    toast.success(suspend ? `${person.name} was suspended.` : `${person.name} was reactivated.`);
+  async function handleToggleStatus(person) {
+    const suspend = person.isActive !== false;
+    try {
+      const updated = await updateUser(person.id, { status: suspend ? 'suspended' : 'active' });
+      setUsers((current) =>
+        current.map((u) => (u.id === person.id ? { ...u, ...updated } : u))
+      );
+      toast.success(suspend ? `${person.name} was suspended.` : `${person.name} was reactivated.`);
+    } catch {
+      toast.error('Could not update status. Please try again.');
+    }
   }
+
+  if (loading) return null;
 
   return (
     <>
@@ -74,7 +109,7 @@ export default function AdminUsersPage() {
           <TBody>
             {visible.map((person) => {
               const isMe = person.id === me.id;
-              const suspended = person.status === 'suspended';
+              const suspended = person.isActive === false;
               return (
                 <tr key={person.id}>
                   <Td>

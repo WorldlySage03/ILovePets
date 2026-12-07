@@ -21,9 +21,13 @@ const linkClass = ({ isActive }) =>
 
 export default function Navbar() {
   const { user } = useAuth();
-  const { favoriteIds } = useFavorites();
+  const { favoriteIds, loadFavoriteIds } = useFavorites();
   const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    loadFavoriteIds();
+  }, [loadFavoriteIds]);
 
   useEffect(() => {
     setMenuOpen(false);

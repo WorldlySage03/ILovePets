@@ -18,11 +18,15 @@ const priceOf = (pet) => (pet.listingType === LISTING_TYPES.SALE ? pet.price : 0
 // so searches can be shared and the back button works.
 export default function BrowsePetsPage() {
   useDocumentTitle('Browse pets');
-  const { publicPets } = usePets();
+  const { publicPets, fetchPets } = usePets();
   const { location } = useUserLocation();
   const [params, setParams] = useSearchParams();
   const [showFilters, setShowFilters] = useState(false);
   const [visible, setVisible] = useState(PAGE_SIZE);
+
+  useEffect(() => {
+    fetchPets().catch(() => {});
+  }, [fetchPets]);
 
   const filters = useMemo(
     () => ({

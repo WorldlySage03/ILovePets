@@ -8,6 +8,7 @@ export const ROUTES = {
 
   login: '/login',
   register: '/register',
+  adminRegister: '/register/admin',
   forgotPassword: '/forgot-password',
 
   buyer: {

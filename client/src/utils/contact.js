@@ -21,6 +21,7 @@ export function telLink(phone) {
   return `tel:+${normalized}`;
 }
 
-export function mapsLink({ lat, lng }) {
-  return `https://www.google.com/maps?q=${lat},${lng}`;
+export function mapsLink(coords) {
+  if (!coords || typeof coords.lat !== 'number' || typeof coords.lng !== 'number') return '#';
+  return `https://www.google.com/maps/search/?api=1&query=${coords.lat},${coords.lng}`;
 }

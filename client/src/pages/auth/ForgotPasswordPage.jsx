@@ -2,24 +2,35 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, MailCheck } from 'lucide-react';
 import { Button, Input } from '@/components/ui';
+import { useAuth } from '@/context/AuthContext';
 import useDocumentTitle from '@/hooks/useDocumentTitle';
 import { ROUTES } from '@/config/routes';
 import { isEmail } from '@/utils/validators';
 
-// UI only. Firebase's sendPasswordResetEmail() goes here once Firebase Auth is connected.
 export default function ForgotPasswordPage() {
   useDocumentTitle('Reset password');
+  const { sendPasswordReset } = useAuth();
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [sent, setSent] = useState(false);
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
     if (!isEmail(email)) {
       setError('Enter a valid email address.');
       return;
     }
-    setSent(true);
+    setSubmitting(true);
+    setError('');
+    try {
+      await sendPasswordReset(email);
+      setSent(true);
+    } catch (err) {
+      setError(err?.message || 'Could not send reset email. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   if (sent) {
@@ -57,8 +68,8 @@ export default function ForgotPasswordPage() {
           error={error}
           placeholder="you@example.com"
         />
-        <Button type="submit" size="lg" className="w-full">
-          Send reset link
+        <Button type="submit" size="lg" className="w-full" disabled={submitting}>
+          {submitting ? 'Sending…' : 'Send reset link'}
         </Button>
       </form>
 

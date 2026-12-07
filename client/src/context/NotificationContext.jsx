@@ -1,73 +1,109 @@
-import { createContext, useCallback, useContext, useMemo } from 'react';
-import usePersistedState from '@/hooks/usePersistedState';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { get, patch } from '../services/api.js';
 import { useAuth } from './AuthContext';
-import { useUserLocation } from './UserLocationContext';
-import { useReports } from './ReportsContext';
-import { REPORT_STATUS, RESCUE_ALERT_RADIUS_KM, ROLES } from '@/config/constants';
-import { distanceKm, isWithinRadius } from '@/utils/geo';
-
-// Rescue alerts are derived from reports + the user's saved location:
-// an open report within RESCUE_ALERT_RADIUS_KM of the saved location is an alert.
-// The backend will do the same match on the server (geo query) and push the result.
 
 const NotificationContext = createContext(null);
 
+const defaultNotificationValue = {
+  alerts: [],
+  unreadCount: 0,
+  alertsEnabled: false,
+  loading: false,
+  markRead: async () => {},
+  markAllRead: async () => {},
+  countPeopleToAlert: () => 0,
+  loadAlerts: async () => {},
+};
+
 export function NotificationProvider({ children }) {
-  const { user, users } = useAuth();
-  const { location } = useUserLocation();
-  const { reports } = useReports();
-  const [readByUser, setReadByUser] = usePersistedState('alerts-read', {});
+  const { user } = useAuth();
+  const [alerts, setAlerts] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [loading, setLoading] = useState(false);
 
-  const alertsEnabled = Boolean(user) && user.alertsEnabled !== false;
-  const readIds = useMemo(() => (user ? readByUser[user.id] ?? [] : []), [user, readByUser]);
+  const loadAlerts = useCallback(async () => {
+    if (!user) {
+      setAlerts([]);
+      setUnreadCount(0);
+      return;
+    }
+    setLoading(true);
+    try {
+      const data = await get('/notifications');
+      const notifications = data.data ?? [];
+      const mapped = notifications.map((n) => ({
+        id: String(n._id ?? n.id),
+        type: n.type,
+        title: n.title,
+        body: n.body,
+        link: n.link || '/account/notifications',
+        isRead: Boolean(n.isRead),
+        createdAt: n.createdAt,
+      }));
+      setAlerts(mapped);
+      setUnreadCount(mapped.filter((a) => !a.isRead).length);
+    } catch {
+      setAlerts([]);
+      setUnreadCount(0);
+    } finally {
+      setLoading(false);
+    }
+  }, [user]);
 
-  const alerts = useMemo(() => {
-    if (!alertsEnabled || !location) return [];
-    return reports
-      .filter((report) => report.status !== REPORT_STATUS.RESCUED && report.reporterId !== user.id)
-      .map((report) => ({ report, distanceKm: distanceKm(location, report.coords) }))
-      .filter((item) => item.distanceKm <= RESCUE_ALERT_RADIUS_KM)
-      .map((item) => ({ ...item, id: item.report.id, isRead: readIds.includes(item.report.id) }));
-  }, [alertsEnabled, location, reports, user, readIds]);
+  const markRead = useCallback(async (id) => {
+    const targetId = String(id);
+    try {
+      await patch(`/notifications/${targetId}/read`);
+      setAlerts((current) =>
+        current.map((a) => {
+          if (a.id === targetId && !a.isRead) {
+            setUnreadCount((prev) => Math.max(0, prev - 1));
+            return { ...a, isRead: true };
+          }
+          return a;
+        })
+      );
+    } catch {
+      // ignore
+    }
+  }, []);
 
-  const unreadCount = alerts.filter((item) => !item.isRead).length;
+  const markAllRead = useCallback(async () => {
+    try {
+      await patch('/notifications/read-all');
+      setAlerts((current) => current.map((a) => ({ ...a, isRead: true })));
+      setUnreadCount(0);
+    } catch {
+      // ignore
+    }
+  }, []);
 
-  const markRead = useCallback(
-    (id) => {
-      if (!user || readIds.includes(id)) return;
-      setReadByUser((current) => ({ ...current, [user.id]: [...readIds, id] }));
-    },
-    [user, readIds, setReadByUser]
-  );
+  const countPeopleToAlert = useCallback(() => 0, []);
 
-  const markAllRead = useCallback(() => {
-    if (!user) return;
-    setReadByUser((current) => ({ ...current, [user.id]: alerts.map((item) => item.id) }));
-  }, [user, alerts, setReadByUser]);
+  const alertsEnabled = user?.notificationPrefs?.nearbyRescue !== false;
 
-  // How many registered people a report at `coords` would alert (used by the report form).
-  const countPeopleToAlert = useCallback(
-    (coords) =>
-      users.filter(
-        (item) =>
-          item.role !== ROLES.ADMIN &&
-          item.status === 'active' &&
-          item.alertsEnabled !== false &&
-          item.id !== user?.id &&
-          item.location &&
-          isWithinRadius(item.location, coords, RESCUE_ALERT_RADIUS_KM)
-      ).length,
-    [users, user]
-  );
+  useEffect(() => {
+    loadAlerts();
+  }, [loadAlerts]);
 
   const value = useMemo(
-    () => ({ alerts, unreadCount, alertsEnabled, markRead, markAllRead, countPeopleToAlert }),
-    [alerts, unreadCount, alertsEnabled, markRead, markAllRead, countPeopleToAlert]
+    () => ({
+      alerts,
+      unreadCount,
+      alertsEnabled,
+      loading,
+      markRead,
+      markAllRead,
+      countPeopleToAlert,
+      loadAlerts,
+    }),
+    [alerts, unreadCount, alertsEnabled, loading, markRead, markAllRead, countPeopleToAlert, loadAlerts]
   );
 
   return <NotificationContext.Provider value={value}>{children}</NotificationContext.Provider>;
 }
 
 export function useNotifications() {
-  return useContext(NotificationContext);
+  const context = useContext(NotificationContext);
+  return context ?? defaultNotificationValue;
 }

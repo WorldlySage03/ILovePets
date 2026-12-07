@@ -24,3 +24,14 @@ export function formatDistance(km) {
   if (km < 1) return `${Math.max(50, Math.round((km * 1000) / 10) * 10)} m`;
   return `${km.toFixed(1)} km`;
 }
+
+// Convert Google Maps { lat, lng } to MongoDB GeoJSON [lng, lat].
+export function toGeoJSON({ lat, lng }) {
+  return [Number(lng), Number(lat)];
+}
+
+// Convert MongoDB GeoJSON [lng, lat] to Google Maps { lat, lng }.
+export function fromGeoJSON(coordinates) {
+  if (!Array.isArray(coordinates) || coordinates.length !== 2) return null;
+  return { lat: Number(coordinates[1]), lng: Number(coordinates[0]) };
+}

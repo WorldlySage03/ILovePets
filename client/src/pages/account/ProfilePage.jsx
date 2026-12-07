@@ -13,6 +13,7 @@ export default function ProfilePage() {
   const toast = useToast();
   const [form, setForm] = useState({ name: user.name, phone: user.phone });
   const [errors, setErrors] = useState({});
+  const [submitting, setSubmitting] = useState(false);
 
   const changed = form.name.trim() !== user.name || form.phone.trim() !== user.phone;
 
@@ -21,20 +22,33 @@ export default function ProfilePage() {
     setErrors((current) => ({ ...current, [key]: undefined }));
   }
 
-  function handleSave(event) {
+  async function handleSave(event) {
     event.preventDefault();
     const next = {};
     if (form.name.trim().length < 2) next.name = 'Enter your name.';
     if (!isBdPhone(form.phone)) next.phone = 'Enter a valid Bangladeshi mobile number.';
     setErrors(next);
     if (Object.keys(next).length > 0) return;
-    updateProfile({ name: form.name.trim(), phone: form.phone.trim() });
-    toast.success('Profile updated.');
+    setSubmitting(true);
+    try {
+      await updateProfile({ name: form.name.trim(), phone: form.phone.trim() });
+      toast.success('Profile updated.');
+    } catch {
+      toast.error('Could not update profile. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
   }
 
-  function handleAlertsChange(enabled) {
-    updateProfile({ alertsEnabled: enabled });
-    toast.info(enabled ? 'Rescue alerts are on.' : 'Rescue alerts are off.');
+  async function handleAlertsChange(enabled) {
+    try {
+      await updateProfile({
+        notificationPrefs: { nearbyRescue: enabled },
+      });
+      toast.info(enabled ? 'Rescue alerts are on.' : 'Rescue alerts are off.');
+    } catch {
+      toast.error('Could not update alert preferences. Please try again.');
+    }
   }
 
   return (
@@ -66,8 +80,8 @@ export default function ProfilePage() {
             />
             <Input label="Email" value={user.email} disabled hint="Email cannot be changed here." className="sm:col-span-2" />
             <div className="sm:col-span-2">
-              <Button type="submit" disabled={!changed}>
-                Save changes
+              <Button type="submit" disabled={!changed || submitting}>
+                {submitting ? 'Saving…' : 'Save changes'}
               </Button>
             </div>
           </form>
@@ -87,7 +101,7 @@ export default function ProfilePage() {
           <h2 className="text-lg font-semibold text-slate-900">Rescue alerts</h2>
           <div className="mt-4">
             <Switch
-              checked={user.alertsEnabled !== false}
+              checked={user.notificationPrefs?.nearbyRescue !== false}
               onChange={handleAlertsChange}
               label={`Alert me about animals within ${RESCUE_ALERT_RADIUS_KM} km`}
               description="You will see them in the bell menu and on the Rescue alerts page. Reports you submit yourself never alert you."
