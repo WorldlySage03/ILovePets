@@ -4,7 +4,7 @@ import { Flag, Inbox, MessageCircle, MessageSquare } from 'lucide-react';
 import ReportUserModal from '@/components/common/ReportUserModal';
 import ListingTypeBadge from '@/components/pets/ListingTypeBadge';
 import RequestStatusBadge from '@/components/pets/RequestStatusBadge';
-import { Button, Card, EmptyState, PageHeader, SegmentedControl } from '@/components/ui';
+import { Button, Card, EmptyState, ListSkeleton, PageHeader, SegmentedControl } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 import { useMessages } from '@/context/MessagesContext';
 import { useRequests } from '@/context/RequestsContext';
@@ -20,10 +20,11 @@ export default function SellerRequestsPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { openConversation } = useMessages();
-  const { requests, fetchReceived, setRequestStatus } = useRequests();
+  const { requests, loading: requestsLoading, fetchReceived, setRequestStatus } = useRequests();
   const toast = useToast();
   const [filter, setFilter] = useState('all');
   const [deciding, setDeciding] = useState(new Set());
+  const [chattingId, setChattingId] = useState('');
   const [reportingItem, setReportingItem] = useState(null);
 
   useEffect(() => {
@@ -62,11 +63,14 @@ export default function SellerRequestsPage() {
   }
 
   async function handleChat(item) {
+    setChattingId(item.id);
     try {
       const conv = await openConversation({ petId: item.petId, buyerId: item.applicantId });
       if (conv?.id) navigate(ROUTES.conversation(conv.id));
     } catch {
       toast.error('Could not open chat. Please try again.');
+    } finally {
+      setChattingId('');
     }
   }
 
@@ -77,7 +81,9 @@ export default function SellerRequestsPage() {
         description="Adoption and purchase requests for your pets. Approve a request to let the buyer contact you."
       />
 
-      {mine.length === 0 ? (
+      {requestsLoading && mine.length === 0 ? (
+        <ListSkeleton count={3} />
+      ) : mine.length === 0 ? (
         <EmptyState icon={Inbox} title="No requests yet" description="Requests appear here when someone is interested in your pets." />
       ) : (
         <>
@@ -113,17 +119,19 @@ export default function SellerRequestsPage() {
                           <Button
                             size="sm"
                             onClick={() => decide(item, REQUEST_STATUS.APPROVED)}
-                            disabled={deciding.has(item.id)}
+                            loading={deciding.has(item.id)}
+                            loadingText="Saving…"
                           >
-                            {deciding.has(item.id) ? '…' : 'Approve'}
+                            Approve
                           </Button>
                           <Button
                             size="sm"
                             variant="dangerOutline"
                             onClick={() => decide(item, REQUEST_STATUS.REJECTED)}
-                            disabled={deciding.has(item.id)}
+                            loading={deciding.has(item.id)}
+                            loadingText="Saving…"
                           >
-                            {deciding.has(item.id) ? '…' : 'Reject'}
+                            Reject
                           </Button>
                         </>
                       )}
@@ -131,6 +139,8 @@ export default function SellerRequestsPage() {
                         size="sm"
                         variant="outline"
                         onClick={() => handleChat(item)}
+                        loading={chattingId === item.id}
+                        loadingText="Opening chat…"
                       >
                         <MessageSquare className="h-4 w-4" aria-hidden="true" />
                         Chat with {item.applicantName.split(' ')[0]}

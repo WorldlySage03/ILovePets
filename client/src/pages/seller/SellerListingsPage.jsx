@@ -13,6 +13,7 @@ import {
   TBody,
   THead,
   Table,
+  TableSkeleton,
   Td,
   Th,
 } from '@/components/ui';
@@ -71,8 +72,6 @@ export default function SellerListingsPage() {
     setToDelete(null);
   }
 
-  if (loading) return null;
-
   return (
     <>
       <PageHeader
@@ -86,7 +85,9 @@ export default function SellerListingsPage() {
         }
       />
 
-      {mine.length === 0 ? (
+      {loading ? (
+        <TableSkeleton rows={4} columns={6} />
+      ) : mine.length === 0 ? (
         <EmptyState icon={PawPrint} title="You have no listings yet" description="Add a pet to start receiving requests.">
           <Button to={ROUTES.seller.newListing}>Add listing</Button>
         </EmptyState>

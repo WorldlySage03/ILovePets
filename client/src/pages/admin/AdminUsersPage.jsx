@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { MapPin, Search, Users } from 'lucide-react';
-import { Avatar, Badge, Button, EmptyState, Input, PageHeader, Select, TBody, THead, Table, Td, Th } from '@/components/ui';
+import { Avatar, Badge, Button, EmptyState, Input, PageHeader, Select, TBody, THead, Table, TableSkeleton, Td, Th } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import useDocumentTitle from '@/hooks/useDocumentTitle';
@@ -17,6 +17,7 @@ export default function AdminUsersPage() {
   const [role, setRole] = useState('');
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [busyUserId, setBusyUserId] = useState('');
 
   useEffect(() => {
     let cancelled = false;
@@ -42,6 +43,7 @@ export default function AdminUsersPage() {
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
   async function handleRoleChange(person, nextRole) {
+    setBusyUserId(person.id);
     try {
       const updated = await updateUser(person.id, { role: nextRole });
       setUsers((current) =>
@@ -50,11 +52,14 @@ export default function AdminUsersPage() {
       toast.success(`${person.name} is now ${ROLE_LABELS[nextRole]}.`);
     } catch {
       toast.error('Could not update role. Please try again.');
+    } finally {
+      setBusyUserId('');
     }
   }
 
   async function handleToggleStatus(person) {
     const suspend = person.isActive !== false;
+    setBusyUserId(person.id);
     try {
       const updated = await updateUser(person.id, { status: suspend ? 'suspended' : 'active' });
       setUsers((current) =>
@@ -63,10 +68,19 @@ export default function AdminUsersPage() {
       toast.success(suspend ? `${person.name} was suspended.` : `${person.name} was reactivated.`);
     } catch {
       toast.error('Could not update status. Please try again.');
+    } finally {
+      setBusyUserId('');
     }
   }
 
-  if (loading) return null;
+  if (loading) {
+    return (
+      <>
+        <PageHeader title="Users" description="Change roles and suspend accounts. You cannot change your own account here." />
+        <TableSkeleton rows={5} columns={6} />
+      </>
+    );
+  }
 
   return (
     <>
@@ -131,7 +145,7 @@ export default function AdminUsersPage() {
                       value={person.role}
                       onChange={(event) => handleRoleChange(person, event.target.value)}
                       options={roleOptions}
-                      disabled={isMe}
+                      disabled={isMe || busyUserId === person.id}
                       selectClassName="min-w-[10rem]"
                     />
                   </Td>
@@ -154,6 +168,8 @@ export default function AdminUsersPage() {
                       size="sm"
                       variant={suspended ? 'outline' : 'dangerOutline'}
                       disabled={isMe}
+                      loading={busyUserId === person.id}
+                      loadingText={suspended ? 'Reactivating…' : 'Suspending…'}
                       onClick={() => handleToggleStatus(person)}
                     >
                       {suspended ? 'Reactivate' : 'Suspend'}

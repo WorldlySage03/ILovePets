@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { BellRing, CircleCheck, ImagePlus, Trash2 } from 'lucide-react';
 import LocationPicker from '@/components/location/LocationPicker';
 import SpeciesIcon from '@/components/pets/SpeciesIcon';
-import { Button, Card, Input, PageHeader, Textarea } from '@/components/ui';
+import { Button, Card, InlineStatus, Input, PageHeader, Spinner, Textarea } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 import { useNotifications } from '@/context/NotificationContext';
 import { useReports } from '@/context/ReportsContext';
@@ -244,8 +244,14 @@ export default function ReportStrayPage() {
                 </div>
               ) : (
                 <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-slate-300 px-4 py-6 text-sm text-slate-600 hover:bg-slate-50">
-                  <ImagePlus className="h-5 w-5" aria-hidden="true" />
-                  {uploadingPhoto ? 'Uploading photo…' : 'Choose a photo (optional, max 5 MB)'}
+                  {uploadingPhoto ? (
+                    <Spinner size="sm" label="Uploading photo…" />
+                  ) : (
+                    <>
+                      <ImagePlus className="h-5 w-5" aria-hidden="true" />
+                      <span>Choose a photo (optional, max 5 MB)</span>
+                    </>
+                  )}
                   <input
                     type="file"
                     accept="image/*"
@@ -302,8 +308,25 @@ export default function ReportStrayPage() {
             </div>
           </Card>
 
-          <Button type="submit" size="lg" className="w-full sm:w-auto" disabled={submitting || uploadingPhoto}>
-            {uploadingPhoto ? 'Uploading photo…' : submitting ? 'Submitting…' : 'Submit report'}
+          {(submitting || uploadingPhoto) && (
+            <InlineStatus
+              title={uploadingPhoto ? 'Uploading animal photo…' : 'Submitting stray rescue report…'}
+              subtitle={
+                uploadingPhoto
+                  ? 'Saving photo to cloud storage.'
+                  : 'Saving report location and sending nearby rescue alerts.'
+              }
+            />
+          )}
+
+          <Button
+            type="submit"
+            size="lg"
+            className="w-full sm:w-auto"
+            loading={submitting || uploadingPhoto}
+            loadingText={uploadingPhoto ? 'Uploading photo…' : 'Submitting report…'}
+          >
+            Submit report
           </Button>
         </div>
 

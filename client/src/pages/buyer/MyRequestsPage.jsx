@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ClipboardList, MessageCircle, MessageSquare } from 'lucide-react';
 import ListingTypeBadge from '@/components/pets/ListingTypeBadge';
 import RequestStatusBadge from '@/components/pets/RequestStatusBadge';
-import { Button, Card, EmptyState, PageHeader } from '@/components/ui';
+import { Button, Card, EmptyState, ListSkeleton, PageHeader } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 import { useMessages } from '@/context/MessagesContext';
 import { usePets } from '@/context/PetsContext';
@@ -20,11 +20,12 @@ export default function MyRequestsPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { openConversation } = useMessages();
-  const { requests, fetchMine } = useRequests();
+  const { requests, loading: requestsLoading, fetchMine } = useRequests();
   const { getPet } = usePets();
   const toast = useToast();
   const [petCache, setPetCache] = useState({});
   const [petLoading, setPetLoading] = useState({});
+  const [chattingId, setChattingId] = useState('');
 
   useEffect(() => {
     fetchMine();
@@ -46,11 +47,14 @@ export default function MyRequestsPage() {
   }
 
   async function handleChat(item) {
+    setChattingId(item.id);
     try {
       const conv = await openConversation({ petId: item.petId });
       if (conv?.id) navigate(ROUTES.conversation(conv.id));
     } catch {
       toast.error('Could not open chat. Please try again.');
+    } finally {
+      setChattingId('');
     }
   }
 
@@ -61,7 +65,9 @@ export default function MyRequestsPage() {
         description="Adoption and purchase requests you sent to sellers and shelters."
       />
 
-      {mine.length === 0 ? (
+      {requestsLoading && mine.length === 0 ? (
+        <ListSkeleton count={3} />
+      ) : mine.length === 0 ? (
         <EmptyState
           icon={ClipboardList}
           title="You have not sent any requests"
@@ -103,7 +109,13 @@ export default function MyRequestsPage() {
                   <p className="mt-4 rounded-lg bg-slate-50 p-3 text-sm text-slate-700">{item.message}</p>
 
                   <div className="mt-3 flex flex-wrap gap-2">
-                    <Button size="sm" variant="outline" onClick={() => handleChat(item)}>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleChat(item)}
+                      loading={chattingId === item.id}
+                      loadingText="Opening chat…"
+                    >
                       <MessageSquare className="h-4 w-4" aria-hidden="true" />
                       Chat with seller
                     </Button>

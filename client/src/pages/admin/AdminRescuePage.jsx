@@ -14,6 +14,7 @@ import {
   TBody,
   THead,
   Table,
+  TableSkeleton,
   Td,
   Textarea,
   Th,
@@ -29,13 +30,14 @@ const statusOptions = REPORT_STATUS_ORDER.map((value) => ({ value, label: REPORT
 
 export default function AdminRescuePage() {
   useDocumentTitle('Rescue reports');
-  const { reports, fetchReports, updateReportStatus, reviewStatusRequest } = useReports();
+  const { reports, loading: reportsLoading, fetchReports, updateReportStatus, reviewStatusRequest } = useReports();
   const toast = useToast();
   const [filter, setFilter] = useState('open');
   const [urgency, setUrgency] = useState('');
   const [editing, setEditing] = useState(null);
   const [nextStatus, setNextStatus] = useState(REPORT_STATUS.PENDING);
   const [note, setNote] = useState('');
+  const [savingManual, setSavingManual] = useState(false);
   const [requestNotes, setRequestNotes] = useState({});
   const [reviewingRequestId, setReviewingRequestId] = useState('');
   const [previewUrl, setPreviewUrl] = useState('');
@@ -78,6 +80,7 @@ export default function AdminRescuePage() {
 
   async function handleSave(event) {
     event.preventDefault();
+    setSavingManual(true);
     try {
       const updated = await updateReportStatus(editing.id, nextStatus, note);
       if (updated) setEditing(updated);
@@ -85,6 +88,8 @@ export default function AdminRescuePage() {
       closeEditor();
     } catch {
       toast.error('Could not update report. Please try again.');
+    } finally {
+      setSavingManual(false);
     }
   }
 
@@ -134,7 +139,9 @@ export default function AdminRescuePage() {
         />
       </div>
 
-      {visible.length === 0 ? (
+      {reportsLoading && reports.length === 0 ? (
+        <TableSkeleton rows={5} columns={7} />
+      ) : visible.length === 0 ? (
         <EmptyState icon={Siren} title="No reports in this view" description="Try another filter." />
       ) : (
         <Table>
@@ -201,10 +208,16 @@ export default function AdminRescuePage() {
         size="lg"
         footer={
           <>
-            <Button variant="outline" onClick={closeEditor}>
+            <Button variant="outline" onClick={closeEditor} disabled={savingManual}>
               Close
             </Button>
-            <Button type="submit" form="status-form" disabled={unchanged}>
+            <Button
+              type="submit"
+              form="status-form"
+              disabled={unchanged}
+              loading={savingManual}
+              loadingText="Saving…"
+            >
               Save manual update
             </Button>
           </>
@@ -336,22 +349,21 @@ export default function AdminRescuePage() {
                               type="button"
                               size="sm"
                               variant="dangerOutline"
-                              disabled={isBusy}
+                              loading={isBusy}
                               onClick={() => handleReviewRequest(reqItem, 'reject')}
                             >
-                              <X className="h-3.5 w-3.5" aria-hidden="true" />
+                              {!isBusy && <X className="h-3.5 w-3.5" aria-hidden="true" />}
                               Reject
                             </Button>
                             <Button
                               type="button"
                               size="sm"
-                              disabled={isBusy}
+                              loading={isBusy}
+                              loadingText="Approving…"
                               onClick={() => handleReviewRequest(reqItem, 'approve')}
                             >
-                              <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                              {isBusy
-                                ? 'Saving…'
-                                : `Approve & mark ${REPORT_STATUS_LABELS[reqItem.requestedStatus] ?? reqItem.requestedStatus}`}
+                              {!isBusy && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
+                              {`Approve & mark ${REPORT_STATUS_LABELS[reqItem.requestedStatus] ?? reqItem.requestedStatus}`}
                             </Button>
                           </div>
                         </div>

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Flag, MessageSquare, Send } from 'lucide-react';
 import ReportUserModal from '@/components/common/ReportUserModal';
-import { Avatar, Badge, Button, EmptyState, PageHeader } from '@/components/ui';
+import { Avatar, Badge, Button, EmptyState, ListSkeleton, PageHeader, Spinner } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 import { useMessages } from '@/context/MessagesContext';
 import { useToast } from '@/context/ToastContext';
@@ -104,7 +104,9 @@ export default function MessagesPage() {
         description="Text-only chat between buyers and sellers about pet listings."
       />
 
-      {!loading && conversations.length === 0 && !activeId ? (
+      {loading && conversations.length === 0 && !activeId ? (
+        <ListSkeleton count={4} />
+      ) : !loading && conversations.length === 0 && !activeId ? (
         <EmptyState
           icon={MessageSquare}
           title="No conversations yet"
@@ -190,8 +192,8 @@ export default function MessagesPage() {
                 </div>
               </div>
             ) : threadLoading ? (
-              <div className="flex flex-1 items-center justify-center p-8 text-sm text-slate-500">
-                Loading messages…
+              <div className="flex flex-1 items-center justify-center p-8">
+                <Spinner label="Loading messages…" />
               </div>
             ) : !activeConversation ? (
               <div className="flex flex-1 items-center justify-center p-8 text-sm text-slate-500">
@@ -282,8 +284,13 @@ export default function MessagesPage() {
                       aria-label="Message text"
                       className="h-11 min-w-0 flex-1 rounded-lg border border-slate-300 px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-primary-600 focus:outline-none"
                     />
-                    <Button type="submit" disabled={!text.trim() || sending} className="h-11 shrink-0 px-3 sm:px-4">
-                      <Send className="h-4 w-4" aria-hidden="true" />
+                    <Button
+                      type="submit"
+                      disabled={!text.trim()}
+                      loading={sending}
+                      className="h-11 shrink-0 px-3 sm:px-4"
+                    >
+                      {!sending && <Send className="h-4 w-4" aria-hidden="true" />}
                       <span className="hidden min-[380px]:inline">{sending ? 'Sending…' : 'Send'}</span>
                     </Button>
                   </div>

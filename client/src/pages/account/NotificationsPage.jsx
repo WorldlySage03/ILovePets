@@ -1,6 +1,6 @@
 import { BellOff, BellRing, MapPin } from 'lucide-react';
 import AlertItem from '@/components/notifications/AlertItem';
-import { Button, EmptyState, PageHeader } from '@/components/ui';
+import { Button, EmptyState, ListSkeleton, PageHeader } from '@/components/ui';
 import { useNotifications } from '@/context/NotificationContext';
 import { useUserLocation } from '@/context/UserLocationContext';
 import useDocumentTitle from '@/hooks/useDocumentTitle';
@@ -9,11 +9,13 @@ import { ROUTES } from '@/config/routes';
 
 export default function NotificationsPage() {
   useDocumentTitle('Notifications');
-  const { alerts, unreadCount, alertsEnabled, markRead, markAllRead } = useNotifications();
+  const { alerts, loading, unreadCount, alertsEnabled, markRead, markAllRead } = useNotifications();
   const { location } = useUserLocation();
 
   let body;
-  if (alerts.length > 0) {
+  if (loading && alerts.length === 0) {
+    body = <ListSkeleton count={4} />;
+  } else if (alerts.length > 0) {
     body = (
       <ul className="space-y-3">
         {alerts.map((alert) => (

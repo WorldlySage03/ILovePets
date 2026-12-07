@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Heart } from 'lucide-react';
 import PetCard from '@/components/pets/PetCard';
-import { Badge, Button, EmptyState, PageHeader } from '@/components/ui';
+import { Badge, Button, CardSkeletonGrid, EmptyState, PageHeader } from '@/components/ui';
 import { useFavorites } from '@/context/FavoritesContext';
 import useDocumentTitle from '@/hooks/useDocumentTitle';
 import { AVAILABILITY, AVAILABILITY_LABELS, MODERATION } from '@/config/constants';
@@ -23,7 +23,7 @@ export default function FavoritesPage() {
         actions={<Button to={ROUTES.pets} variant="outline">Browse more pets</Button>}
       />
 
-      {loading ? null : favorites.length > 0 ? (
+      {loading ? <CardSkeletonGrid count={3} /> : favorites.length > 0 ? (
         <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
           {favorites.map((pet) => {
             const unavailable =

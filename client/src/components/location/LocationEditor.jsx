@@ -69,8 +69,8 @@ export default function LocationEditor({ onDone, onCancel }) {
             Remove location
           </Button>
         )}
-        <Button onClick={handleSave} disabled={!draft || unchanged || saving}>
-          {saving ? 'Saving…' : 'Save location'}
+        <Button onClick={handleSave} disabled={!draft || unchanged} loading={saving} loadingText="Saving…">
+          Save location
         </Button>
       </div>
     </div>

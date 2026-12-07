@@ -16,6 +16,7 @@ import {
   TBody,
   THead,
   Table,
+  TableSkeleton,
   Td,
   Th,
 } from '@/components/ui';
@@ -28,13 +29,14 @@ import { formatAge, formatDate, formatDateTime, formatPrice } from '@/utils/form
 
 export default function AdminListingsPage() {
   useDocumentTitle('Moderate listings');
-  const { pets, fetchAdminPets, setModeration, deletePet } = usePets();
+  const { pets, loading: petsLoading, fetchAdminPets, setModeration, deletePet } = usePets();
   const toast = useToast();
   const [tab, setTab] = useState(MODERATION.PENDING);
   const [query, setQuery] = useState('');
   const [selectedPet, setSelectedPet] = useState(null);
   const [previewUrl, setPreviewUrl] = useState('');
   const [toDelete, setToDelete] = useState(null);
+  const [busyAction, setBusyAction] = useState('');
 
   useEffect(() => {
     fetchAdminPets().catch(() => {});
@@ -56,6 +58,7 @@ export default function AdminListingsPage() {
   ];
 
   async function decide(pet, status) {
+    setBusyAction(`${pet.id}:${status}`);
     try {
       await setModeration(pet.id, status);
       toast.success(
@@ -66,10 +69,14 @@ export default function AdminListingsPage() {
       }
     } catch {
       toast.error('Could not update listing. Please try again.');
+    } finally {
+      setBusyAction('');
     }
   }
 
   async function handleDelete() {
+    if (!toDelete) return;
+    setBusyAction(`${toDelete.id}:delete`);
     try {
       await deletePet(toDelete.id);
       toast.success(`${toDelete.name} was deleted.`);
@@ -78,8 +85,10 @@ export default function AdminListingsPage() {
       }
     } catch {
       toast.error('Could not delete listing. Please try again.');
+    } finally {
+      setBusyAction('');
+      setToDelete(null);
     }
-    setToDelete(null);
   }
 
   return (
@@ -104,7 +113,9 @@ export default function AdminListingsPage() {
         </div>
       </div>
 
-      {visible.length === 0 ? (
+      {petsLoading && pets.length === 0 ? (
+        <TableSkeleton rows={5} columns={7} />
+      ) : visible.length === 0 ? (
         <EmptyState icon={ShieldCheck} title="No listings here" description="Nothing matches this view." />
       ) : (
         <Table>
@@ -174,16 +185,34 @@ export default function AdminListingsPage() {
                       Details
                     </Button>
                     {pet.moderationStatus !== MODERATION.APPROVED && (
-                      <Button size="sm" onClick={() => decide(pet, MODERATION.APPROVED)}>
+                      <Button
+                        size="sm"
+                        loading={busyAction === `${pet.id}:${MODERATION.APPROVED}`}
+                        loadingText={pet.moderationStatus === MODERATION.HIDDEN ? 'Restoring…' : 'Approving…'}
+                        disabled={Boolean(busyAction)}
+                        onClick={() => decide(pet, MODERATION.APPROVED)}
+                      >
                         {pet.moderationStatus === MODERATION.HIDDEN ? 'Restore' : 'Approve'}
                       </Button>
                     )}
                     {pet.moderationStatus !== MODERATION.HIDDEN && (
-                      <Button size="sm" variant="outline" onClick={() => decide(pet, MODERATION.HIDDEN)}>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        loading={busyAction === `${pet.id}:${MODERATION.HIDDEN}`}
+                        loadingText="Hiding…"
+                        disabled={Boolean(busyAction)}
+                        onClick={() => decide(pet, MODERATION.HIDDEN)}
+                      >
                         Hide
                       </Button>
                     )}
-                    <Button size="sm" variant="dangerOutline" onClick={() => setToDelete(pet)}>
+                    <Button
+                      size="sm"
+                      variant="dangerOutline"
+                      disabled={Boolean(busyAction)}
+                      onClick={() => setToDelete(pet)}
+                    >
                       Delete
                     </Button>
                   </div>
@@ -222,12 +251,23 @@ export default function AdminListingsPage() {
                 Delete
               </Button>
               {selectedPet.moderationStatus !== MODERATION.HIDDEN && (
-                <Button variant="outline" onClick={() => decide(selectedPet, MODERATION.HIDDEN)}>
+                <Button
+                  variant="outline"
+                  loading={busyAction === `${selectedPet.id}:${MODERATION.HIDDEN}`}
+                  loadingText="Hiding…"
+                  disabled={Boolean(busyAction)}
+                  onClick={() => decide(selectedPet, MODERATION.HIDDEN)}
+                >
                   Hide listing
                 </Button>
               )}
               {selectedPet.moderationStatus !== MODERATION.APPROVED && (
-                <Button onClick={() => decide(selectedPet, MODERATION.APPROVED)}>
+                <Button
+                  loading={busyAction === `${selectedPet.id}:${MODERATION.APPROVED}`}
+                  loadingText={selectedPet.moderationStatus === MODERATION.HIDDEN ? 'Restoring…' : 'Approving…'}
+                  disabled={Boolean(busyAction)}
+                  onClick={() => decide(selectedPet, MODERATION.APPROVED)}
+                >
                   {selectedPet.moderationStatus === MODERATION.HIDDEN ? 'Restore listing' : 'Approve listing'}
                 </Button>
               )}

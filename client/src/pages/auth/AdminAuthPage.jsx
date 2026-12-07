@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, ShieldCheck } from 'lucide-react';
-import { Button, Input, SegmentedControl } from '@/components/ui';
+import { Button, InlineStatus, Input, SegmentedControl } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import useDocumentTitle from '@/hooks/useDocumentTitle';
@@ -183,8 +183,15 @@ export default function AdminAuthPage() {
             </button>
           </div>
 
-          <Button type="submit" size="lg" className="w-full" disabled={submitting}>
-            {submitting ? 'Signing in...' : 'Log in as admin'}
+          {submitting && (
+            <InlineStatus
+              title="Signing in as admin…"
+              subtitle="Verifying admin privileges and workspace access."
+            />
+          )}
+
+          <Button type="submit" size="lg" className="w-full" loading={submitting} loadingText="Signing in…">
+            Log in as admin
           </Button>
         </form>
       ) : (
@@ -268,8 +275,21 @@ export default function AdminAuthPage() {
             />
           </div>
 
-          <Button type="submit" size="lg" className="w-full" disabled={submitting}>
-            {submitting ? 'Creating admin...' : 'Create admin account'}
+          {submitting && (
+            <InlineStatus
+              title="Creating admin account…"
+              subtitle="Validating your setup key and provisioning admin permissions."
+            />
+          )}
+
+          <Button
+            type="submit"
+            size="lg"
+            className="w-full"
+            loading={submitting}
+            loadingText="Creating admin…"
+          >
+            Create admin account
           </Button>
         </form>
       )}

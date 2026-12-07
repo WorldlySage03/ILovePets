@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, MailCheck } from 'lucide-react';
-import { Button, Input } from '@/components/ui';
+import { Button, InlineStatus, Input } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 import useDocumentTitle from '@/hooks/useDocumentTitle';
 import { ROUTES } from '@/config/routes';
@@ -68,8 +68,11 @@ export default function ForgotPasswordPage() {
           error={error}
           placeholder="you@example.com"
         />
-        <Button type="submit" size="lg" className="w-full" disabled={submitting}>
-          {submitting ? 'Sending…' : 'Send reset link'}
+        {submitting && (
+          <InlineStatus title="Sending reset link…" subtitle="Checking your email with our auth service." />
+        )}
+        <Button type="submit" size="lg" className="w-full" loading={submitting} loadingText="Sending…">
+          Send reset link
         </Button>
       </form>
 

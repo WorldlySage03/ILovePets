@@ -29,7 +29,8 @@ export async function syncUser(req, res) {
   try {
     const firebaseUid = req.firebaseUser?.uid || req.body.firebaseUid;
     const email = (req.firebaseUser?.email || req.body.email || '').trim().toLowerCase();
-    const { name, role, phone, portal } = req.body;
+    const tokenEmailVerified = Boolean(req.firebaseUser?.email_verified);
+    const { name, role, phone, avatarUrl, portal, intent } = req.body;
 
     console.log('[auth.controller] syncUser request:', {
       firebaseUid,
@@ -74,6 +75,12 @@ export async function syncUser(req, res) {
       if (phone && phone.trim()) {
         user.phone = phone.trim();
       }
+      if (!user.avatarUrl && avatarUrl && avatarUrl.trim()) {
+        user.avatarUrl = avatarUrl.trim();
+      }
+      if (tokenEmailVerified && user.emailVerified !== true) {
+        user.emailVerified = true;
+      }
       if (
         user.location &&
         (!Array.isArray(user.location.coordinates) || user.location.coordinates.length !== 2)
@@ -88,14 +95,28 @@ export async function syncUser(req, res) {
           message: 'No admin account found for this email.',
         });
       }
+      const fallbackName = name?.trim() || email.split('@')[0];
+      if (!role || intent === 'login') {
+        return res.json({
+          success: true,
+          needsRoleSelection: true,
+          data: {
+            email,
+            name: fallbackName,
+            avatarUrl: avatarUrl?.trim() || '',
+          },
+          message: 'Please select whether you want an Adopter/Buyer or Seller/Shelter account.',
+        });
+      }
       const requestedRole = role === 'seller' ? 'seller' : 'buyer';
-      const fallbackName = email.split('@')[0];
       user = await User.create({
         firebaseUid,
         email,
-        name: name?.trim() || fallbackName,
+        name: fallbackName,
         role: requestedRole,
         phone: phone?.trim() || '',
+        avatarUrl: avatarUrl?.trim() || '',
+        emailVerified: tokenEmailVerified,
       });
     }
 
@@ -103,6 +124,19 @@ export async function syncUser(req, res) {
       return res.status(403).json({
         success: false,
         message: 'Account is inactive or suspended.',
+      });
+    }
+
+    if (user.role !== 'admin' && user.emailVerified === false && !tokenEmailVerified) {
+      return res.json({
+        success: true,
+        needsEmailVerification: true,
+        data: {
+          email: user.email,
+          name: user.name,
+          role: user.role,
+        },
+        message: 'Please verify your email address using the link sent to your inbox.',
       });
     }
 

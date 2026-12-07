@@ -4,7 +4,7 @@ import { CircleCheck, Clock, List, Map as MapIcon, Siren, Truck } from 'lucide-r
 import LocationChip from '@/components/location/LocationChip';
 import GeoapifyMap from '@/components/maps/GeoapifyMap';
 import ReportCard from '@/components/rescue/ReportCard';
-import { Button, EmptyState, PageHeader, SegmentedControl, Select, StatCard, Switch } from '@/components/ui';
+import { Button, EmptyState, ListSkeleton, PageHeader, SegmentedControl, Select, StatCard, Switch } from '@/components/ui';
 import { useReports } from '@/context/ReportsContext';
 import { useUserLocation } from '@/context/UserLocationContext';
 import useDocumentTitle from '@/hooks/useDocumentTitle';
@@ -23,7 +23,7 @@ const statusOptions = [
 export default function RescueBoardPage() {
   useDocumentTitle('Rescue board');
   const navigate = useNavigate();
-  const { reports } = useReports();
+  const { reports, loading } = useReports();
   const { location } = useUserLocation();
   const [status, setStatus] = useState('all');
   const [urgency, setUrgency] = useState('');
@@ -138,7 +138,9 @@ export default function RescueBoardPage() {
           </div>
         </div>
 
-        {results.length > 0 ? (
+        {loading && reports.length === 0 ? (
+          <ListSkeleton count={4} />
+        ) : results.length > 0 ? (
           view === 'map' ? (
             <GeoapifyMap
               center={location ? { lat: location.lat, lng: location.lng } : undefined}

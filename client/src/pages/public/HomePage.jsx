@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import PetCard from '@/components/pets/PetCard';
 import ReportCard from '@/components/rescue/ReportCard';
-import { Button, EmptyState, SegmentedControl, Select } from '@/components/ui';
+import { Button, CardSkeletonGrid, EmptyState, ListSkeleton, SegmentedControl, Select } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 import { usePets } from '@/context/PetsContext';
 import { useReports } from '@/context/ReportsContext';
@@ -59,8 +59,8 @@ export default function HomePage() {
   useDocumentTitle();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { publicPets, ensurePublicPets } = usePets();
-  const { reports } = useReports();
+  const { publicPets, loading: petsLoading, ensurePublicPets } = usePets();
+  const { reports, loading: reportsLoading } = useReports();
   const { location } = useUserLocation();
 
   useEffect(() => {
@@ -232,7 +232,11 @@ export default function HomePage() {
             />
           </div>
 
-          {latestPets.length > 0 ? (
+          {petsLoading && publicPets.length === 0 ? (
+            <div className="mt-8">
+              <CardSkeletonGrid count={4} cols="sm:grid-cols-2 lg:grid-cols-4" />
+            </div>
+          ) : latestPets.length > 0 ? (
             <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
               {latestPets.map((pet) => (
                 <PetCard key={pet.id} pet={pet} />
@@ -288,7 +292,9 @@ export default function HomePage() {
                 View rescue board
               </Link>
             </div>
-            {openReports.length > 0 ? (
+            {reportsLoading && reports.length === 0 ? (
+              <ListSkeleton count={3} />
+            ) : openReports.length > 0 ? (
               openReports.map((report) => (
                 <ReportCard
                   key={report.id}

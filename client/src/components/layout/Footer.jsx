@@ -60,7 +60,6 @@ export default function Footer() {
       <div className="border-t border-slate-200">
         <div className="container-page flex flex-col gap-2 py-5 text-sm text-slate-500 sm:flex-row sm:justify-between">
           <p>&copy; {new Date().getFullYear()} ILovePets. All rights reserved.</p>
-          <p>A course project at International Islamic University Chittagong.</p>
         </div>
       </div>
     </footer>

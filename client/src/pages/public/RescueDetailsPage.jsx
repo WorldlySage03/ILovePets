@@ -19,7 +19,7 @@ import ReportStatusBadge from '@/components/rescue/ReportStatusBadge';
 import StatusStepper from '@/components/rescue/StatusStepper';
 import StatusTimeline from '@/components/rescue/StatusTimeline';
 import UrgencyBadge from '@/components/rescue/UrgencyBadge';
-import { Badge, Button, Card, EmptyState, Modal, Select, Textarea } from '@/components/ui';
+import { Badge, Button, Card, EmptyState, InlineStatus, Modal, PageLoader, Select, Spinner, Textarea } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 import { useNotifications } from '@/context/NotificationContext';
 import { useReports } from '@/context/ReportsContext';
@@ -82,7 +82,14 @@ export default function RescueDetailsPage() {
 
   useDocumentTitle(report ? `${report.animal} needs help` : 'Report not found');
 
-  if (reportLoading) return null;
+  if (reportLoading) {
+    return (
+      <PageLoader
+        title="Loading rescue report…"
+        subtitle="Fetching location details, photos, and rescue timeline."
+      />
+    );
+  }
 
   if (!report) {
     return (
@@ -351,11 +358,16 @@ export default function RescueDetailsPage() {
         description="Submit rescue details and at least one photo as proof so an admin can verify and update this stray report."
         footer={
           <>
-            <Button variant="outline" onClick={() => setProofModalOpen(false)}>
+            <Button variant="outline" onClick={() => setProofModalOpen(false)} disabled={submittingProof}>
               Cancel
             </Button>
-            <Button type="submit" form="rescue-proof-form" disabled={submittingProof || uploadingProof}>
-              {submittingProof ? 'Submitting…' : 'Send to admin'}
+            <Button
+              type="submit"
+              form="rescue-proof-form"
+              loading={submittingProof || uploadingProof}
+              loadingText={uploadingProof ? 'Uploading photo…' : 'Submitting proof…'}
+            >
+              Send to admin
             </Button>
           </>
         }
@@ -405,8 +417,14 @@ export default function RescueDetailsPage() {
               ))}
               {proofPhotos.length < 4 && (
                 <label className="flex h-20 w-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-slate-300 bg-slate-50 text-xs font-medium text-slate-600 hover:border-primary-500 hover:text-primary-700">
-                  <ImagePlus className="h-5 w-5" aria-hidden="true" />
-                  <span>{uploadingProof ? 'Uploading…' : 'Add photo'}</span>
+                  {uploadingProof ? (
+                    <Spinner size="sm" label="Uploading…" className="flex-col text-[11px]" />
+                  ) : (
+                    <>
+                      <ImagePlus className="h-5 w-5" aria-hidden="true" />
+                      <span>Add photo</span>
+                    </>
+                  )}
                   <input
                     type="file"
                     accept="image/*"
@@ -425,6 +443,10 @@ export default function RescueDetailsPage() {
             <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
               {proofError}
             </p>
+          )}
+
+          {submittingProof && (
+            <InlineStatus title="Sending proof to admin…" subtitle="Notifying admins to verify and update status." />
           )}
         </form>
       </Modal>

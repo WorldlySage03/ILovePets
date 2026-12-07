@@ -4,7 +4,7 @@ import { LayoutGrid, Map as MapIcon, PawPrint, SlidersHorizontal } from 'lucide-
 import GeoapifyMap from '@/components/maps/GeoapifyMap';
 import PetCard from '@/components/pets/PetCard';
 import PetFilters from '@/components/pets/PetFilters';
-import { Button, EmptyState, PageHeader, Select } from '@/components/ui';
+import { Button, CardSkeletonGrid, EmptyState, PageHeader, Select } from '@/components/ui';
 import { usePets } from '@/context/PetsContext';
 import { useUserLocation } from '@/context/UserLocationContext';
 import useDocumentTitle from '@/hooks/useDocumentTitle';
@@ -21,7 +21,7 @@ const priceOf = (pet) => (pet.listingType === LISTING_TYPES.SALE ? pet.price : 0
 export default function BrowsePetsPage() {
   useDocumentTitle('Browse pets');
   const navigate = useNavigate();
-  const { publicPets, ensurePublicPets } = usePets();
+  const { publicPets, loading, ensurePublicPets } = usePets();
   const { location } = useUserLocation();
   const [params, setParams] = useSearchParams();
   const [showFilters, setShowFilters] = useState(false);
@@ -166,7 +166,9 @@ export default function BrowsePetsPage() {
             </div>
           </div>
 
-          {results.length > 0 ? (
+          {loading && publicPets.length === 0 ? (
+            <CardSkeletonGrid count={6} />
+          ) : results.length > 0 ? (
             view === 'map' ? (
               <GeoapifyMap
                 center={location ? { lat: location.lat, lng: location.lng } : undefined}

@@ -1,3 +1,4 @@
+import { Loader2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { cn } from '@/utils/cn';
 
@@ -23,12 +24,16 @@ export default function Button({
   href,
   variant = 'primary',
   size = 'md',
+  loading = false,
+  loadingText,
+  disabled = false,
   className,
   children,
   ...props
 }) {
+  const isDisabled = disabled || loading;
   const classes = cn(
-    'inline-flex shrink-0 items-center justify-center gap-2 rounded-lg font-medium disabled:cursor-not-allowed disabled:opacity-60',
+    'inline-flex shrink-0 items-center justify-center gap-2 rounded-lg font-medium transition-opacity disabled:cursor-not-allowed disabled:opacity-60',
     variants[variant],
     sizes[size],
     className
@@ -57,8 +62,9 @@ export default function Button({
   }
 
   return (
-    <button type="button" className={classes} {...props}>
-      {children}
+    <button type="button" disabled={isDisabled} aria-busy={loading || undefined} className={classes} {...props}>
+      {loading && <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />}
+      {loading && loadingText ? loadingText : children}
     </button>
   );
 }

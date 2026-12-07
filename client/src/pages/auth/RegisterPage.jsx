@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Heart, Store } from 'lucide-react';
-import { Button, Input } from '@/components/ui';
+import EmailVerificationPending from '@/components/common/EmailVerificationPending';
+import GoogleAuthButton from '@/components/common/GoogleAuthButton';
+import { Button, InlineStatus, Input } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import useDocumentTitle from '@/hooks/useDocumentTitle';
@@ -28,7 +30,7 @@ const roleChoices = [
 
 export default function RegisterPage() {
   useDocumentTitle('Create account');
-  const { register } = useAuth();
+  const { register, loginWithGoogle, pendingVerificationUser } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -43,6 +45,7 @@ export default function RegisterPage() {
   });
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
 
   function setField(key, value) {
     setForm((current) => ({ ...current, [key]: value }));
@@ -64,17 +67,21 @@ export default function RegisterPage() {
 
     setSubmitting(true);
     try {
-      const resolvedUser = await register({
+      const result = await register({
         name: form.name.trim(),
         email: form.email.trim(),
         phone: form.phone.trim(),
         role: form.role,
         password: form.password,
       });
+      if (result?.needsEmailVerification) {
+        toast.info(`Verification link sent to ${form.email.trim()}.`);
+        return;
+      }
       toast.success(
-        `Welcome to ILovePets, ${firstName(resolvedUser?.name ?? form.name)}! Save your location to get rescue alerts.`
+        `Welcome to ILovePets, ${firstName(result?.name ?? form.name)}! Save your location to get rescue alerts.`
       );
-      navigate(roleHome(resolvedUser?.role ?? form.role), { replace: true });
+      navigate(roleHome(result?.role ?? form.role), { replace: true });
     } catch (error) {
       const message =
         error?.code === 'auth/email-already-in-use'
@@ -84,6 +91,43 @@ export default function RegisterPage() {
     } finally {
       setSubmitting(false);
     }
+  }
+
+  async function handleGoogleRegister() {
+    setErrors({});
+    setGoogleLoading(true);
+    try {
+      const resolvedUser = await loginWithGoogle({ role: form.role, portal: 'public' });
+      const role = resolvedUser?.role ?? form.role;
+      toast.success(
+        role === ROLES.SELLER
+          ? `Welcome to ILovePets, ${firstName(resolvedUser?.name ?? '')}! Add your mobile number in Profile when you are ready to post.`
+          : `Welcome to ILovePets, ${firstName(resolvedUser?.name ?? '')}! Save your location to get rescue alerts.`
+      );
+      navigate(roleHome(role), { replace: true });
+    } catch (error) {
+      const code = error?.code || '';
+      if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
+        const message =
+          code === 'auth/popup-blocked'
+            ? 'Your browser blocked the Google sign-in popup. Please allow popups and try again.'
+            : error?.message || 'Google sign-up failed. Please try again.';
+        setErrors({ form: message });
+      }
+    } finally {
+      setGoogleLoading(false);
+    }
+  }
+
+  if (pendingVerificationUser) {
+    return (
+      <EmailVerificationPending
+        profile={pendingVerificationUser}
+        onVerified={(verifiedUser) => {
+          navigate(roleHome(verifiedUser?.role ?? form.role), { replace: true });
+        }}
+      />
+    );
   }
 
   return (
@@ -137,6 +181,29 @@ export default function RegisterPage() {
           </div>
         </fieldset>
 
+        <div className="space-y-3">
+          {googleLoading && (
+            <InlineStatus
+              title="Connecting with Google…"
+              subtitle="Complete sign-in in the Google popup window to set up your account."
+            />
+          )}
+          <GoogleAuthButton
+            loading={googleLoading}
+            disabled={submitting}
+            onClick={handleGoogleRegister}
+            label={`Continue with Google as ${form.role === ROLES.SELLER ? 'Seller' : 'Adopter'}`}
+          />
+        </div>
+
+        <div className="flex items-center gap-3">
+          <div className="h-px flex-1 bg-slate-200" />
+          <span className="text-xs font-medium uppercase tracking-wide text-slate-400">
+            or sign up with email
+          </span>
+          <div className="h-px flex-1 bg-slate-200" />
+        </div>
+
         <Input
           label={form.role === ROLES.SELLER ? 'Name or shelter name' : 'Full name'}
           required
@@ -187,13 +254,22 @@ export default function RegisterPage() {
           />
         </div>
 
+        {submitting && (
+          <InlineStatus
+            title="Creating your account…"
+            subtitle="Registering your credentials and setting up your ILovePets profile."
+          />
+        )}
+
         <Button
           type="submit"
           size="lg"
           className="w-full"
-          disabled={submitting}
+          disabled={googleLoading}
+          loading={submitting}
+          loadingText="Creating account…"
         >
-          {submitting ? 'Creating account...' : 'Create account'}
+          Create account
         </Button>
       </form>
 

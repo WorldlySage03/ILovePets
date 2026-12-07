@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ImagePlus, X } from 'lucide-react';
-import { Button, Modal, Select, Textarea } from '@/components/ui';
+import { Button, Modal, Select, Spinner, Textarea } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import { post } from '@/services/api';
 import { uploadImage } from '@/services/storage';
@@ -116,9 +116,10 @@ export default function ReportUserModal({
             type="submit"
             form="user-report-form"
             variant="danger"
-            disabled={submitting || uploading}
+            loading={submitting || uploading}
+            loadingText={uploading ? 'Uploading proof…' : 'Submitting report…'}
           >
-            {uploading ? 'Uploading proof…' : submitting ? 'Submitting…' : 'Submit report'}
+            Submit report
           </Button>
         </>
       }
@@ -168,8 +169,14 @@ export default function ReportUserModal({
             ))}
             {evidencePhotos.length < MAX_EVIDENCE && (
               <label className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-slate-300 px-2 text-center text-xs text-slate-600 hover:bg-slate-50">
-                <ImagePlus className="h-5 w-5" aria-hidden="true" />
-                {uploading ? 'Uploading…' : 'Add screenshot'}
+                {uploading ? (
+                  <Spinner size="sm" label="Uploading…" className="flex-col text-xs" />
+                ) : (
+                  <>
+                    <ImagePlus className="h-5 w-5" aria-hidden="true" />
+                    <span>Add screenshot</span>
+                  </>
+                )}
                 <input
                   type="file"
                   accept="image/*"

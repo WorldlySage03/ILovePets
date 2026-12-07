@@ -7,9 +7,12 @@ import {
   Card,
   Checkbox,
   EmptyState,
+  InlineStatus,
   Input,
   PageHeader,
+  PageLoader,
   Select,
+  Spinner,
   Textarea,
 } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
@@ -120,7 +123,14 @@ export default function ListingFormPage() {
     }
   }, [existing, user?.phone]);
 
-  if (isEdit && existingLoading) return null;
+  if (isEdit && existingLoading) {
+    return (
+      <PageLoader
+        title="Loading listing details…"
+        subtitle="Fetching your pet photos and form information."
+      />
+    );
+  }
 
   if (isEdit && (!existing || existing.sellerId !== user?.id)) {
     return (
@@ -390,8 +400,14 @@ export default function ListingFormPage() {
             })}
             {form.photos.length < MAX_PHOTOS && (
               <label className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-slate-300 text-sm text-slate-600 hover:bg-slate-50">
-                <ImagePlus className="h-6 w-6" aria-hidden="true" />
-                {uploadingPhotos ? 'Uploading…' : 'Add photo'}
+                {uploadingPhotos ? (
+                  <Spinner size="sm" label="Uploading…" className="flex-col text-xs" />
+                ) : (
+                  <>
+                    <ImagePlus className="h-6 w-6" aria-hidden="true" />
+                    <span>Add photo</span>
+                  </>
+                )}
                 <input
                   type="file"
                   accept="image/*"
@@ -417,18 +433,34 @@ export default function ListingFormPage() {
           hint="Buyers contact you on this number via WhatsApp or phone."
         />
 
+        {(submitting || uploadingPhotos) && (
+          <InlineStatus
+            title={
+              uploadingPhotos
+                ? 'Uploading pet photos…'
+                : isEdit
+                  ? 'Updating listing & running AI review…'
+                  : 'Submitting listing & running AI verification…'
+            }
+            subtitle={
+              uploadingPhotos
+                ? 'Compressing and saving your images to cloud storage.'
+                : 'Gemini AI is inspecting photos and listing details so verified posts go live fast.'
+            }
+          />
+        )}
+
         <div className="flex flex-col-reverse gap-3 sm:flex-row">
-          <Button to={ROUTES.seller.listings} variant="outline" size="lg">
+          <Button to={ROUTES.seller.listings} variant="outline" size="lg" disabled={submitting}>
             Cancel
           </Button>
-          <Button type="submit" size="lg" disabled={submitting || uploadingPhotos}>
-            {uploadingPhotos
-              ? 'Uploading photos…'
-              : submitting
-                ? 'Saving…'
-                : isEdit
-                  ? 'Save and send for review'
-                  : 'Submit for approval'}
+          <Button
+            type="submit"
+            size="lg"
+            loading={submitting || uploadingPhotos}
+            loadingText={uploadingPhotos ? 'Uploading photos…' : isEdit ? 'Updating & verifying…' : 'Posting & verifying…'}
+          >
+            {isEdit ? 'Save and send for review' : 'Submit listing'}
           </Button>
         </div>
       </form>

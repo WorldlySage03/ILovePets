@@ -9,7 +9,7 @@ import MedicalTags from '@/components/pets/MedicalTags';
 import PetCard from '@/components/pets/PetCard';
 import PetImage from '@/components/pets/PetImage';
 import RequestPetModal from '@/components/pets/RequestPetModal';
-import { Avatar, Badge, Button, Card, EmptyState } from '@/components/ui';
+import { Avatar, Badge, Button, Card, EmptyState, PageLoader } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 import { useMessages } from '@/context/MessagesContext';
 import { usePets } from '@/context/PetsContext';
@@ -63,7 +63,14 @@ export default function PetDetailsPage() {
 
   useDocumentTitle(pet?.name || 'Pet');
 
-  if (petLoading) return null;
+  if (petLoading) {
+    return (
+      <PageLoader
+        title="Loading pet profile…"
+        subtitle="Fetching photos, medical records, and seller details."
+      />
+    );
+  }
 
   // Unapproved listings are only visible to their owner and admins.
   const canView =
@@ -280,10 +287,11 @@ export default function PetDetailsPage() {
                     size="lg"
                     className="w-full"
                     onClick={handleStartChat}
-                    disabled={startingChat}
+                    loading={startingChat}
+                    loadingText="Opening chat…"
                   >
                     <MessageSquare className="h-5 w-5" aria-hidden="true" />
-                    {startingChat ? 'Opening chat…' : 'Chat with seller'}
+                    Chat with seller
                   </Button>
                 )}
                 <Button href={whatsappLink(pet.sellerPhone, whatsappMessage)} variant="outline" size="lg" className="w-full">

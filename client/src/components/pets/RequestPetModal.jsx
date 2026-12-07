@@ -50,11 +50,11 @@ export default function RequestPetModal({ pet, open, onClose }) {
       description="The seller will review your request. You can follow its status under My requests."
       footer={
         <>
-          <Button variant="outline" onClick={handleClose}>
+          <Button variant="outline" onClick={handleClose} disabled={submitting}>
             Cancel
           </Button>
-          <Button type="submit" form="request-form" disabled={submitting}>
-            {submitting ? 'Sending…' : 'Send request'}
+          <Button type="submit" form="request-form" loading={submitting} loadingText="Sending request…">
+            Send request
           </Button>
         </>
       }

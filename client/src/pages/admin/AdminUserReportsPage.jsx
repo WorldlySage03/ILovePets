@@ -6,6 +6,7 @@ import {
   Button,
   Card,
   EmptyState,
+  ListSkeleton,
   Modal,
   PageHeader,
   SegmentedControl,
@@ -162,7 +163,17 @@ export default function AdminUserReportsPage() {
     }
   }
 
-  if (loading) return null;
+  if (loading) {
+    return (
+      <>
+        <PageHeader
+          title="User & chat reports"
+          description="Inspect reports submitted against sellers or buyers, view attached screenshot proof, and take action."
+        />
+        <ListSkeleton count={4} />
+      </>
+    );
+  }
 
   return (
     <>
@@ -303,11 +314,11 @@ export default function AdminUserReportsPage() {
         }
         footer={
           <>
-            <Button variant="outline" onClick={() => setReviewing(null)}>
+            <Button variant="outline" onClick={() => setReviewing(null)} disabled={saving}>
               Cancel
             </Button>
-            <Button type="submit" form="admin-user-report-form" disabled={saving}>
-              {saving ? 'Saving…' : 'Save decision'}
+            <Button type="submit" form="admin-user-report-form" loading={saving} loadingText="Saving…">
+              Save decision
             </Button>
           </>
         }

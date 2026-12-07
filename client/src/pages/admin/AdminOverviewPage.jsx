@@ -4,7 +4,7 @@ import { CircleCheck, Clock, ShieldCheck, Siren, Users } from 'lucide-react';
 import ListingTypeBadge from '@/components/pets/ListingTypeBadge';
 import PetImage from '@/components/pets/PetImage';
 import ReportCard from '@/components/rescue/ReportCard';
-import { Avatar, Badge, Button, EmptyState, PageHeader, StatCard } from '@/components/ui';
+import { Avatar, Badge, Button, EmptyState, PageHeader, PageLoader, StatCard } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 import { usePets } from '@/context/PetsContext';
 import { useReports } from '@/context/ReportsContext';
@@ -22,6 +22,7 @@ export default function AdminOverviewPage() {
   const toast = useToast();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [busyPetId, setBusyPetId] = useState('');
 
   useEffect(() => {
     let cancelled = false;
@@ -50,6 +51,7 @@ export default function AdminOverviewPage() {
     .slice(0, 4);
 
   async function decide(pet, status) {
+    setBusyPetId(`${pet.id}:${status}`);
     try {
       await setModeration(pet.id, status);
       toast.success(
@@ -57,10 +59,19 @@ export default function AdminOverviewPage() {
       );
     } catch {
       toast.error('Could not update listing. Please try again.');
+    } finally {
+      setBusyPetId('');
     }
   }
 
-  if (loading) return null;
+  if (loading) {
+    return (
+      <>
+        <PageHeader title="Admin overview" description="Moderate listings, manage people and keep rescues moving." />
+        <PageLoader title="Loading admin dashboard…" subtitle="Fetching users, listings, and rescue updates." />
+      </>
+    );
+  }
 
   return (
     <>
@@ -99,10 +110,23 @@ export default function AdminOverviewPage() {
                     <ListingTypeBadge type={pet.listingType} />
                   </div>
                   <div className="mt-3 flex gap-2">
-                    <Button size="sm" onClick={() => decide(pet, MODERATION.APPROVED)}>
+                    <Button
+                      size="sm"
+                      loading={busyPetId === `${pet.id}:${MODERATION.APPROVED}`}
+                      loadingText="Approving…"
+                      disabled={Boolean(busyPetId)}
+                      onClick={() => decide(pet, MODERATION.APPROVED)}
+                    >
                       Approve
                     </Button>
-                    <Button size="sm" variant="outline" onClick={() => decide(pet, MODERATION.HIDDEN)}>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      loading={busyPetId === `${pet.id}:${MODERATION.HIDDEN}`}
+                      loadingText="Hiding…"
+                      disabled={Boolean(busyPetId)}
+                      onClick={() => decide(pet, MODERATION.HIDDEN)}
+                    >
                       Hide
                     </Button>
                   </div>

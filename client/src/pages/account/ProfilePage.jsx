@@ -80,8 +80,8 @@ export default function ProfilePage() {
             />
             <Input label="Email" value={user.email} disabled hint="Email cannot be changed here." className="sm:col-span-2" />
             <div className="sm:col-span-2">
-              <Button type="submit" disabled={!changed || submitting}>
-                {submitting ? 'Saving…' : 'Save changes'}
+              <Button type="submit" disabled={!changed} loading={submitting} loadingText="Saving…">
+                Save changes
               </Button>
             </div>
           </form>

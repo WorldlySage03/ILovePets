@@ -7,7 +7,9 @@ export const syncUserSchema = z.object({
     name: z.string().min(1).max(100).optional(),
     role: z.enum(['buyer', 'seller']).optional(),
     phone: z.string().max(25).optional(),
+    avatarUrl: z.string().url().optional().or(z.literal('')),
     portal: z.enum(['public', 'admin']).optional(),
+    intent: z.enum(['login', 'register']).optional(),
   }),
 });
 
