@@ -32,6 +32,24 @@ function adaptReport(report) {
     });
   }
 
+  const statusRequests = (report.statusRequests ?? []).map((sr) => ({
+    id: String(sr._id ?? sr.id ?? ''),
+    requesterId: String(sr.requesterId?._id ?? sr.requesterId ?? ''),
+    requesterName: sr.requesterId?.name ?? 'Rescuer',
+    requesterEmail: sr.requesterId?.email ?? '',
+    requesterPhone: sr.requesterId?.phone ?? '',
+    requestedStatus: sr.requestedStatus,
+    details: sr.details ?? '',
+    proofPhotos: (sr.proofPhotos ?? [])
+      .map((p) => (typeof p === 'string' ? { url: p, storagePath: p } : p))
+      .filter((p) => p?.url),
+    state: sr.state ?? 'pending',
+    adminNote: sr.adminNote ?? '',
+    reviewedByName: sr.reviewedBy?.name ?? '',
+    reviewedAt: sr.reviewedAt ?? null,
+    createdAt: sr.createdAt,
+  }));
+
   return {
     id: String(report._id ?? report.id ?? ''),
     animal: capitalize(report.animalType ?? report.animal),
@@ -49,6 +67,8 @@ function adaptReport(report) {
     reporterPhone: report.reporterPhone ?? '',
     createdAt: report.createdAt,
     updates: history,
+    statusRequests,
+    pendingRequestsCount: statusRequests.filter((sr) => sr.state === 'pending').length,
   };
 }
 
@@ -59,6 +79,8 @@ const defaultReportsValue = {
   getReport: async () => null,
   addReport: async () => null,
   updateReportStatus: async () => null,
+  submitStatusRequest: async () => null,
+  reviewStatusRequest: async () => null,
   fetchReports: async () => [],
 };
 
@@ -148,6 +170,28 @@ export function ReportsProvider({ children }) {
     return adapted;
   }, []);
 
+  const submitStatusRequest = useCallback(async (id, payload) => {
+    const created = await post(`/stray-reports/${id}/status-requests`, payload);
+    const adapted = adaptReport(created.data);
+    if (adapted) {
+      setReports((current) =>
+        current.map((r) => (r.id === adapted.id ? { ...r, ...adapted } : r))
+      );
+    }
+    return adapted;
+  }, []);
+
+  const reviewStatusRequest = useCallback(async (id, requestId, payload) => {
+    const updated = await patch(`/stray-reports/${id}/status-requests/${requestId}`, payload);
+    const adapted = adaptReport(updated.data);
+    if (adapted) {
+      setReports((current) =>
+        current.map((r) => (r.id === adapted.id ? { ...r, ...adapted } : r))
+      );
+    }
+    return adapted;
+  }, []);
+
   const value = useMemo(
     () => ({
       reports,
@@ -156,9 +200,21 @@ export function ReportsProvider({ children }) {
       getReport,
       addReport,
       updateReportStatus,
+      submitStatusRequest,
+      reviewStatusRequest,
       fetchReports,
     }),
-    [reports, loading, error, getReport, addReport, updateReportStatus, fetchReports]
+    [
+      reports,
+      loading,
+      error,
+      getReport,
+      addReport,
+      updateReportStatus,
+      submitStatusRequest,
+      reviewStatusRequest,
+      fetchReports,
+    ]
   );
 
   return <ReportsContext.Provider value={value}>{children}</ReportsContext.Provider>;

@@ -77,7 +77,7 @@ export default function SellerListingsPage() {
     <>
       <PageHeader
         title="My listings"
-        description="New and edited listings are reviewed by an admin before they appear publicly."
+        description="Listings are checked automatically by AI; flagged or uncertain posts wait for admin review."
         actions={
           <Button to={ROUTES.seller.newListing}>
             <CirclePlus className="h-4 w-4" aria-hidden="true" />
@@ -113,26 +113,36 @@ export default function SellerListingsPage() {
                   return (
                     <tr key={pet.id}>
                       <Td>
-                        <div className="flex items-center gap-3">
+                        <div className="flex min-w-[13rem] items-center gap-3">
                           <PetImage pet={pet} className="h-12 w-12 shrink-0 rounded-lg" iconClassName="h-6 w-6" />
-                          <div className="min-w-0">
-                            <Link to={ROUTES.petDetails(pet.id)} className="block font-semibold text-slate-900 hover:text-primary-700">
+                          <div className="min-w-0 flex-1">
+                            <Link to={ROUTES.petDetails(pet.id)} className="block truncate font-semibold text-slate-900 hover:text-primary-700">
                               {pet.name}
                             </Link>
-                            <p className="text-xs text-slate-500">
+                            <p className="truncate text-xs text-slate-500">
                               {pet.breed} · {pet.city}
                             </p>
                           </div>
                         </div>
                       </Td>
-                      <Td>
+                      <Td className="whitespace-nowrap">
                         <ListingTypeBadge type={pet.listingType} />
                       </Td>
                       <Td className="whitespace-nowrap">
                         {pet.listingType === LISTING_TYPES.SALE ? formatPrice(pet.price) : 'Free'}
                       </Td>
                       <Td>
-                        <ModerationBadge status={pet.moderationStatus} />
+                        <div className="flex max-w-[220px] flex-col items-start gap-1">
+                          <ModerationBadge status={pet.moderationStatus} />
+                          {pet.aiReview?.status === 'approved' && pet.moderationStatus === MODERATION.APPROVED && (
+                            <span className="text-[11px] font-medium text-emerald-700">Verified by AI</span>
+                          )}
+                          {pet.aiReview?.status === 'flagged' && pet.moderationStatus === MODERATION.PENDING && (
+                            <span className="text-[11px] leading-snug text-amber-700">
+                              Held for admin review{pet.aiReview.reason ? `: ${pet.aiReview.reason}` : ''}
+                            </span>
+                          )}
+                        </div>
                       </Td>
                       <Td>
                         <AvailabilityBadge status={pet.availability} />

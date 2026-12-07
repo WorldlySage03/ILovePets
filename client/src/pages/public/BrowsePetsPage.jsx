@@ -21,7 +21,7 @@ const priceOf = (pet) => (pet.listingType === LISTING_TYPES.SALE ? pet.price : 0
 export default function BrowsePetsPage() {
   useDocumentTitle('Browse pets');
   const navigate = useNavigate();
-  const { publicPets, fetchPets } = usePets();
+  const { publicPets, ensurePublicPets } = usePets();
   const { location } = useUserLocation();
   const [params, setParams] = useSearchParams();
   const [showFilters, setShowFilters] = useState(false);
@@ -29,8 +29,8 @@ export default function BrowsePetsPage() {
   const [view, setView] = useState('grid');
 
   useEffect(() => {
-    fetchPets().catch(() => {});
-  }, [fetchPets]);
+    ensurePublicPets().catch(() => {});
+  }, [ensurePublicPets]);
 
   const filters = useMemo(
     () => ({
@@ -127,7 +127,7 @@ export default function BrowsePetsPage() {
           </div>
         </aside>
 
-        <section aria-live="polite">
+        <section aria-live="polite" className="min-w-0">
           <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-slate-600">
               <span className="font-semibold text-slate-900">{results.length}</span>{' '}
@@ -186,7 +186,7 @@ export default function BrowsePetsPage() {
                     };
                   })
                   .filter(Boolean)}
-                className="h-[30rem] w-full rounded-xl border border-slate-200"
+                className="h-72 w-full rounded-xl border border-slate-200 sm:h-[30rem]"
               />
             ) : (
               <>

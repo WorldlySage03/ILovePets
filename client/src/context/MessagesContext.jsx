@@ -176,10 +176,11 @@ export function MessagesProvider({ children }) {
     loadConversations();
   }, [loadConversations]);
 
-  // Background poll for unread chat notifications every 15s
+  // Background poll for unread chat notifications every 30s while tab is visible
   useEffect(() => {
     if (!canChat) return;
     const timer = setInterval(async () => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       try {
         const res = await get('/messages/unread-count');
         const nextCount = res.data?.unreadCount ?? 0;
@@ -192,7 +193,7 @@ export function MessagesProvider({ children }) {
       } catch {
         // ignore background poll errors
       }
-    }, 15000);
+    }, 30000);
     return () => clearInterval(timer);
   }, [canChat, loadConversations, loadAlerts]);
 

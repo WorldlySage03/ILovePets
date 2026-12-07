@@ -178,7 +178,7 @@ export default function ReportStrayPage() {
       />
 
       <form onSubmit={handleSubmit} noValidate className="grid gap-6 lg:grid-cols-[1fr_20rem]">
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <Card>
             <h2 className="text-lg font-semibold text-slate-900">1. What did you see?</h2>
 
@@ -231,7 +231,7 @@ export default function ReportStrayPage() {
             <div className="mt-5">
               <p className="mb-1.5 text-sm font-medium text-slate-700">Photo (optional)</p>
               {photo ? (
-                <div className="flex items-center gap-4">
+                <div className="flex flex-wrap items-center gap-4">
                   <img
                     src={typeof photo === 'string' ? photo : photo.url}
                     alt="Preview of the reported animal"

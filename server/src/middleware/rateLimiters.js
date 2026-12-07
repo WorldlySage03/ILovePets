@@ -1,9 +1,11 @@
 import rateLimit from 'express-rate-limit';
 import { env } from '../config/env.js';
 
+const isDev = env.NODE_ENV === 'development';
+
 export const generalLimiter = rateLimit({
   windowMs: env.RATE_LIMIT_WINDOW_MS,
-  max: env.RATE_LIMIT_MAX,
+  max: isDev ? Math.max(env.RATE_LIMIT_MAX, 1000) : Math.max(env.RATE_LIMIT_MAX, 300),
   message: {
     success: false,
     message: 'Too many requests, please try again later.',
@@ -14,7 +16,7 @@ export const generalLimiter = rateLimit({
 
 export const authLimiter = rateLimit({
   windowMs: env.RATE_LIMIT_WINDOW_MS,
-  max: 20,
+  max: isDev ? 60 : 20,
   message: {
     success: false,
     message: 'Too many authentication attempts, please try again later.',
@@ -24,7 +26,7 @@ export const authLimiter = rateLimit({
 });
 
 export const chatLimiter = rateLimit({
-  windowMs: env.RATE_LIMIT_WINDOW_MS,
+  windowMs: 10 * 60 * 1000,
   max: env.CHAT_RATE_LIMIT_MAX,
   message: {
     success: false,

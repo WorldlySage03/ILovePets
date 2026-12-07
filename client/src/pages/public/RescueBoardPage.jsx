@@ -108,7 +108,7 @@ export default function RescueBoardPage() {
         </div>
       </div>
 
-      <section className="mt-6" aria-live="polite">
+      <section className="mt-6 min-w-0" aria-live="polite">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-slate-600">
             <span className="font-semibold text-slate-900">{results.length}</span>{' '}
@@ -161,7 +161,7 @@ export default function RescueBoardPage() {
                           ? '#c77700'
                           : '#64748b',
                 }))}
-              className="h-[28rem] w-full rounded-xl border border-slate-200"
+              className="h-72 w-full rounded-xl border border-slate-200 sm:h-[28rem]"
             />
           ) : (
             <div className="grid gap-4 lg:grid-cols-2">

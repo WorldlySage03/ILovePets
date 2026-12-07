@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Inbox, MessageCircle, MessageSquare } from 'lucide-react';
+import { Flag, Inbox, MessageCircle, MessageSquare } from 'lucide-react';
+import ReportUserModal from '@/components/common/ReportUserModal';
 import ListingTypeBadge from '@/components/pets/ListingTypeBadge';
 import RequestStatusBadge from '@/components/pets/RequestStatusBadge';
 import { Button, Card, EmptyState, PageHeader, SegmentedControl } from '@/components/ui';
@@ -23,6 +24,7 @@ export default function SellerRequestsPage() {
   const toast = useToast();
   const [filter, setFilter] = useState('all');
   const [deciding, setDeciding] = useState(new Set());
+  const [reportingItem, setReportingItem] = useState(null);
 
   useEffect(() => {
     fetchReceived();
@@ -144,6 +146,14 @@ export default function SellerRequestsPage() {
                         <MessageCircle className="h-4 w-4" aria-hidden="true" />
                         WhatsApp {item.applicantName.split(' ')[0]}
                       </Button>
+                      <Button
+                        size="sm"
+                        variant="dangerOutline"
+                        onClick={() => setReportingItem(item)}
+                      >
+                        <Flag className="h-4 w-4" aria-hidden="true" />
+                        Report
+                      </Button>
                     </div>
                   </Card>
                 </li>
@@ -151,6 +161,17 @@ export default function SellerRequestsPage() {
             </ul>
           )}
         </>
+      )}
+      {reportingItem && (
+        <ReportUserModal
+          open={Boolean(reportingItem)}
+          onClose={() => setReportingItem(null)}
+          reportedUserId={reportingItem.applicantId}
+          reportedUserName={reportingItem.applicantName}
+          context="other"
+          petId={reportingItem.petId}
+          subjectLabel={`request from ${reportingItem.applicantName}`}
+        />
       )}
     </>
   );

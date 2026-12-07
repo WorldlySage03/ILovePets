@@ -5,6 +5,7 @@ const ALLOWED_FOLDERS = {
   pets: 'ilovepets/pets',
   strays: 'ilovepets/strays',
   avatars: 'ilovepets/avatars',
+  reports: 'ilovepets/reports',
 };
 
 function isCloudinaryConfigured() {

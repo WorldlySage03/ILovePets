@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, MessageSquare, Send } from 'lucide-react';
+import { ArrowLeft, Flag, MessageSquare, Send } from 'lucide-react';
+import ReportUserModal from '@/components/common/ReportUserModal';
 import { Avatar, Badge, Button, EmptyState, PageHeader } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 import { useMessages } from '@/context/MessagesContext';
@@ -23,6 +24,7 @@ export default function MessagesPage() {
   const [threadLoading, setThreadLoading] = useState(false);
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const endRef = useRef(null);
   const prevMsgCountRef = useRef(0);
 
@@ -115,7 +117,7 @@ export default function MessagesPage() {
           {/* Conversation list */}
           <aside
             className={cn(
-              'border-b border-slate-200 lg:border-b-0 lg:border-r',
+              'min-w-0 border-b border-slate-200 lg:border-b-0 lg:border-r',
               activeId ? 'hidden lg:block' : 'block'
             )}
           >
@@ -173,7 +175,7 @@ export default function MessagesPage() {
           {/* Active thread */}
           <section
             className={cn(
-              'flex min-h-[28rem] flex-col',
+              'flex min-w-0 min-h-[22rem] flex-col sm:min-h-[28rem]',
               !activeId ? 'hidden lg:flex' : 'flex'
             )}
           >
@@ -198,7 +200,7 @@ export default function MessagesPage() {
             ) : (
               <>
                 <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
-                  <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
                     <Link
                       to={ROUTES.messages}
                       aria-label="Back to conversations"
@@ -226,9 +228,17 @@ export default function MessagesPage() {
                       )}
                     </div>
                   </div>
+                  <Button
+                    size="sm"
+                    variant="dangerOutline"
+                    onClick={() => setReportOpen(true)}
+                  >
+                    <Flag className="h-4 w-4" aria-hidden="true" />
+                    Report
+                  </Button>
                 </header>
 
-                <div className="flex-1 space-y-3 overflow-y-auto bg-slate-50 p-4 max-h-[26rem]">
+                <div className="max-h-[55dvh] flex-1 space-y-3 overflow-y-auto bg-slate-50 p-3 sm:max-h-[26rem] sm:p-4">
                   {messages.length === 0 ? (
                     <p className="py-10 text-center text-sm text-slate-500">
                       Say hello! Ask about the pet&apos;s health, temperament, or arrange a visit.
@@ -270,11 +280,11 @@ export default function MessagesPage() {
                       maxLength={1000}
                       placeholder="Write a text message…"
                       aria-label="Message text"
-                      className="h-11 flex-1 rounded-lg border border-slate-300 px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-primary-600 focus:outline-none"
+                      className="h-11 min-w-0 flex-1 rounded-lg border border-slate-300 px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-primary-600 focus:outline-none"
                     />
-                    <Button type="submit" disabled={!text.trim() || sending} className="h-11 px-4">
+                    <Button type="submit" disabled={!text.trim() || sending} className="h-11 shrink-0 px-3 sm:px-4">
                       <Send className="h-4 w-4" aria-hidden="true" />
-                      {sending ? 'Sending…' : 'Send'}
+                      <span className="hidden min-[380px]:inline">{sending ? 'Sending…' : 'Send'}</span>
                     </Button>
                   </div>
                   <p className="mt-1.5 text-xs text-slate-400">
@@ -285,6 +295,18 @@ export default function MessagesPage() {
             )}
           </section>
         </div>
+      )}
+      {activeConversation && (
+        <ReportUserModal
+          open={reportOpen}
+          onClose={() => setReportOpen(false)}
+          reportedUserId={activeConversation.otherUser.id}
+          reportedUserName={activeConversation.otherUser.name}
+          context="chat"
+          conversationId={activeConversation.id}
+          petId={activeConversation.pet?.id}
+          subjectLabel={`chat with ${activeConversation.otherUser.name}`}
+        />
       )}
     </>
   );

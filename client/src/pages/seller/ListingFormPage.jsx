@@ -214,12 +214,19 @@ export default function ListingFormPage() {
     setSubmitting(true);
     try {
       if (isEdit) {
-        // Any edit goes back to the admin for review.
-        await updatePet(existing.id, data);
-        toast.success('Listing updated and sent to an admin for review.');
+        const updated = await updatePet(existing.id, data);
+        toast.success(
+          updated?.isApprovedByAdmin
+            ? 'Listing updated and approved by AI check!'
+            : 'Listing updated and sent to an admin for review.'
+        );
       } else {
-        await addPet(data);
-        toast.success('Listing submitted. It will appear publicly once an admin approves it.');
+        const created = await addPet(data);
+        toast.success(
+          created?.isApprovedByAdmin
+            ? 'Listing passed AI check and is now live!'
+            : 'Listing submitted. It will appear publicly once an admin approves it.'
+        );
       }
       navigate(ROUTES.seller.listings);
     } catch (error) {
@@ -237,7 +244,7 @@ export default function ListingFormPage() {
       </Link>
       <PageHeader
         title={isEdit ? `Edit ${existing?.name}` : 'Add a listing'}
-        description="One form for both adoption and sale listings. Admins review every listing before it goes live."
+        description="Listings are checked automatically by AI; flagged or uncertain posts wait for admin review."
       />
 
       <form onSubmit={handleSubmit} noValidate className="space-y-6">
@@ -286,7 +293,7 @@ export default function ListingFormPage() {
                   onChange={(event) => setField('ageValue', event.target.value)}
                   aria-invalid={errors.ageValue ? 'true' : undefined}
                   className={cn(
-                    'block w-full rounded-lg border bg-white px-3 py-2 text-sm',
+                    'block w-full min-w-0 rounded-lg border bg-white px-3 py-2 text-sm',
                     errors.ageValue ? 'border-red-400' : 'border-slate-300'
                   )}
                 />

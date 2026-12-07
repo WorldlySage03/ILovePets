@@ -8,7 +8,7 @@ const router = Router();
 
 const signatureSchema = z.object({
   body: z.object({
-    folder: z.enum(['pets', 'strays', 'avatars']).default('pets'),
+    folder: z.enum(['pets', 'strays', 'avatars', 'reports']).default('pets'),
   }),
 });
 

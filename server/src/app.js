@@ -17,6 +17,7 @@ import chatRoutes from './routes/chat.routes.js';
 import adminRoutes from './routes/admin.routes.js';
 import uploadRoutes from './routes/uploads.routes.js';
 import messagesRoutes from './routes/messages.routes.js';
+import userReportRoutes from './routes/user-reports.routes.js';
 
 export function createApp() {
   const app = express();
@@ -42,7 +43,7 @@ export function createApp() {
   );
   app.use(express.json({ limit: '2mb' }));
   app.use(mongoSanitize());
-  app.use(generalLimiter);
+  app.use('/api', generalLimiter);
 
   // Health check
   app.get('/health', (_req, res) => {
@@ -61,6 +62,7 @@ export function createApp() {
   app.use('/api/admin', adminRoutes);
   app.use('/api/uploads', uploadRoutes);
   app.use('/api/messages', messagesRoutes);
+  app.use('/api/user-reports', userReportRoutes);
 
   // 404
   app.use((_req, res) => {

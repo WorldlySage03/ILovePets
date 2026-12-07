@@ -195,7 +195,7 @@ export default function LocationPicker({ value, onChange, error }) {
           selectable
           selectedPosition={selectedPosition}
           onSelectPosition={handleMapPin}
-          className="h-64 w-full rounded-xl border border-slate-200 sm:h-72"
+          className="h-56 w-full rounded-xl border border-slate-200 sm:h-72"
         />
         {!geoapifyEnabled && (
           <p className="text-xs text-slate-500">

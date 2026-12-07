@@ -13,7 +13,7 @@ export default function StatusStepper({ status }) {
   const current = REPORT_STATUS_ORDER.indexOf(status);
 
   return (
-    <ol className="flex items-start" aria-label="Rescue progress">
+    <ol className="flex items-start overflow-hidden" aria-label="Rescue progress">
       {steps.map((step, index) => {
         const done = index <= current;
         return (

@@ -37,6 +37,7 @@ import AdminListingsPage from '@/pages/admin/AdminListingsPage';
 import AdminOverviewPage from '@/pages/admin/AdminOverviewPage';
 import AdminRescuePage from '@/pages/admin/AdminRescuePage';
 import AdminUsersPage from '@/pages/admin/AdminUsersPage';
+import AdminUserReportsPage from '@/pages/admin/AdminUserReportsPage';
 
 // Route table. See docs/FRONTEND_PLAN.md, section 3.
 export default function AppRouter() {
@@ -96,6 +97,7 @@ export default function AppRouter() {
               <Route path="/admin/listings" element={<AdminListingsPage />} />
               <Route path="/admin/users" element={<AdminUsersPage />} />
               <Route path="/admin/rescue" element={<AdminRescuePage />} />
+              <Route path="/admin/user-reports" element={<AdminUserReportsPage />} />
             </Route>
           </Route>
         </Route>

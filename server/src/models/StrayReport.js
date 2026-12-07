@@ -56,6 +56,41 @@ const strayReportSchema = new mongoose.Schema(
         at: { type: Date, default: Date.now },
       },
     ],
+    statusRequests: [
+      {
+        requesterId: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: 'User',
+          required: true,
+        },
+        requestedStatus: {
+          type: String,
+          enum: ['in-progress', 'rescued'],
+          required: true,
+        },
+        details: {
+          type: String,
+          required: true,
+          trim: true,
+          maxlength: 1500,
+        },
+        proofPhotos: [
+          {
+            url: { type: String, required: true },
+            storagePath: { type: String, required: true },
+          },
+        ],
+        state: {
+          type: String,
+          enum: ['pending', 'approved', 'rejected'],
+          default: 'pending',
+        },
+        adminNote: { type: String, trim: true, maxlength: 500 },
+        reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+        reviewedAt: { type: Date },
+        createdAt: { type: Date, default: Date.now },
+      },
+    ],
   },
   { timestamps: true }
 );

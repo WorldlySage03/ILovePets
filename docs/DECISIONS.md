@@ -14,3 +14,8 @@
   - Models: `Conversation` (unique per `{ petId, buyerId, sellerId }`) and `ChatMessage` (text-only, max 1000 characters, no image/file fields).
   - API routes under `/api/messages` (separate from AI chatbot `/api/chat`) enforce `buyer`/`seller` participation and strict Zod validation rejecting any non-text fields or `data:image/` strings.
   - Sending a message triggers `notifyUser({ type: 'newMessage', ... })` so recipients receive both an in-app notification (bell + `/account/notifications`) and an FCM push notification when configured.
+
+## User / Listing / Chat Abuse Reporting (`/admin/user-reports`)
+- Added `UserReport` model (`reporterId`, `reportedUserId`, `context: listing | chat | other`, optional `petId`/`conversationId`, `reason`, `description`, `evidencePhotos`, `status`).
+- Proof screenshots upload to Cloudinary (`ilovepets/reports`) via `/api/uploads/signature`.
+- Submitting a report notifies all active `admin` accounts (`type: 'userReport'`, linking to `/admin/user-reports`) so admins can inspect proof screenshots, update status, and suspend offending users.

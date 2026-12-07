@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, CircleAlert, ClipboardList, ExternalLink, MapPin, MessageCircle, MessageSquare, Phone, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, CircleAlert, ClipboardList, ExternalLink, Flag, MapPin, MessageCircle, MessageSquare, Phone, ShieldCheck } from 'lucide-react';
+import ReportUserModal from '@/components/common/ReportUserModal';
 import FavoriteButton from '@/components/pets/FavoriteButton';
 import GeoapifyMap from '@/components/maps/GeoapifyMap';
 import ListingTypeBadge from '@/components/pets/ListingTypeBadge';
@@ -33,6 +34,7 @@ export default function PetDetailsPage() {
   const toast = useToast();
   const [photoIndex, setPhotoIndex] = useState(0);
   const [requestOpen, setRequestOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const [pet, setPet] = useState(null);
   const [petLoading, setPetLoading] = useState(true);
   const [alreadyRequested, setAlreadyRequested] = useState(false);
@@ -134,6 +136,15 @@ export default function PetDetailsPage() {
     }
   }
 
+  function handleReportSeller() {
+    if (!user) {
+      toast.info('Log in to report a listing or seller.');
+      navigate(ROUTES.login, { state: { from: location } });
+      return;
+    }
+    setReportOpen(true);
+  }
+
   return (
     <div className="container-page py-8">
       <Link to={ROUTES.pets} className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-primary-700">
@@ -152,7 +163,7 @@ export default function PetDetailsPage() {
       )}
 
       <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_22rem]">
-        <div className="space-y-8">
+        <div className="min-w-0 space-y-8">
           <div>
             <PetImage pet={pet} index={photoIndex} className="aspect-[4/3] rounded-xl" iconClassName="h-24 w-24" />
             {(pet.photos?.length ?? 0) > 1 && (
@@ -193,12 +204,12 @@ export default function PetDetailsPage() {
 
           <Card>
             <h2 className="text-lg font-semibold text-slate-900">About {pet.name}</h2>
-            <p className="mt-3 whitespace-pre-line text-slate-700">{pet.description}</p>
-            <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
+            <p className="mt-3 whitespace-pre-line break-words text-slate-700">{pet.description}</p>
+            <dl className="mt-6 grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-3 sm:gap-x-6">
               {facts.map((fact) => (
-                <div key={fact.label}>
+                <div key={fact.label} className="min-w-0">
                   <dt className="text-sm text-slate-500">{fact.label}</dt>
-                  <dd className="mt-0.5 font-medium text-slate-900">{fact.value}</dd>
+                  <dd className="mt-0.5 break-words font-medium text-slate-900">{fact.value}</dd>
                 </div>
               ))}
             </dl>
@@ -216,7 +227,16 @@ export default function PetDetailsPage() {
 
           {(pet.coords || getAreaCoords(pet.city, pet.area)) && (() => {
             const mapCoords = pet.coords || getAreaCoords(pet.city, pet.area);
-            return (
+            function handleReportSeller() {
+    if (!user) {
+      toast.info('Log in to report a listing or seller.');
+      navigate(ROUTES.login, { state: { from: location } });
+      return;
+    }
+    setReportOpen(true);
+  }
+
+  return (
               <Card>
                 <h2 className="text-lg font-semibold text-slate-900">Location</h2>
                 <p className="mt-2 flex items-center gap-2 text-slate-700">
@@ -298,11 +318,21 @@ export default function PetDetailsPage() {
           <Card>
             <div className="flex items-center gap-3">
               <Avatar name={pet.sellerName} />
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold text-slate-900">{pet.sellerName}</p>
                 <p className="text-sm text-slate-500">Seller / shelter in {pet.city}</p>
               </div>
             </div>
+            {user?.id !== pet.sellerId && (
+              <button
+                type="button"
+                onClick={handleReportSeller}
+                className="mt-4 inline-flex items-center gap-1.5 text-xs font-medium text-red-700 hover:underline"
+              >
+                <Flag className="h-3.5 w-3.5" aria-hidden="true" />
+                Report seller or listing
+              </button>
+            )}
           </Card>
 
           <Card className="bg-slate-50">
@@ -330,6 +360,17 @@ export default function PetDetailsPage() {
       )}
 
       {user && <RequestPetModal pet={pet} open={requestOpen} onClose={() => setRequestOpen(false)} />}
+      {user && (
+        <ReportUserModal
+          open={reportOpen}
+          onClose={() => setReportOpen(false)}
+          reportedUserId={pet.sellerId}
+          reportedUserName={pet.sellerName}
+          context="listing"
+          petId={pet.id}
+          subjectLabel={`listing "${pet.name}"`}
+        />
+      )}
     </div>
   );
 }

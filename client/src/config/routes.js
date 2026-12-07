@@ -28,6 +28,7 @@ export const ROUTES = {
     listings: '/admin/listings',
     users: '/admin/users',
     rescue: '/admin/rescue',
+    userReports: '/admin/user-reports',
   },
   account: {
     profile: '/account/profile',

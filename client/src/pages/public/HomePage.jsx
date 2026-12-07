@@ -59,13 +59,13 @@ export default function HomePage() {
   useDocumentTitle();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { publicPets, fetchPets } = usePets();
+  const { publicPets, ensurePublicPets } = usePets();
   const { reports } = useReports();
   const { location } = useUserLocation();
 
   useEffect(() => {
-    fetchPets().catch(() => {});
-  }, [fetchPets]);
+    ensurePublicPets().catch(() => {});
+  }, [ensurePublicPets]);
 
   const [query, setQuery] = useState('');
   const [species, setSpecies] = useState('');
@@ -113,8 +113,8 @@ export default function HomePage() {
     <>
       {/* Hero */}
       <section className="border-b border-primary-100 bg-primary-50">
-        <div className="container-page grid items-center gap-10 py-14 lg:grid-cols-[1.2fr_1fr] lg:py-20">
-          <div>
+        <div className="container-page grid items-center gap-10 py-10 sm:py-14 lg:grid-cols-[1.2fr_1fr] lg:py-20">
+          <div className="min-w-0">
             <p className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-sm font-medium text-primary-800">
               <BellRing className="h-4 w-4" aria-hidden="true" />
               Adopt, buy, sell and rescue in one place
@@ -173,7 +173,7 @@ export default function HomePage() {
             </div>
           </div>
 
-          <dl className="grid grid-cols-2 gap-4">
+          <dl className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:gap-4">
             {stats.map(({ label, value, icon: Icon, tone }) => (
               <div key={label} className="flex flex-col rounded-xl border border-slate-200 bg-white p-5">
                 <span className={`flex h-11 w-11 items-center justify-center rounded-xl ${tone}`}>

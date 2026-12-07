@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { get, post, patch, del } from '../services/api.js';
 import { AVAILABILITY, MODERATION } from '../config/constants.js';
 import { fromGeoJSON } from '../utils/geo.js';
@@ -42,6 +42,9 @@ export function adaptPet(pet) {
     sellerId: String(pet.sellerOrShelterId?._id ?? pet.sellerOrShelterId ?? pet.sellerId ?? ''),
     sellerName: pet.seller?.name ?? pet.sellerOrShelterId?.name ?? 'Seller',
     sellerPhone: pet.contactWhatsApp || pet.seller?.phone || '',
+    sellerEmail: pet.seller?.email ?? pet.sellerOrShelterId?.email ?? '',
+    sellerRole: pet.seller?.role ?? pet.sellerOrShelterId?.role ?? '',
+    sellerIsActive: pet.seller?.isActive ?? pet.sellerOrShelterId?.isActive ?? true,
     status: pet.status,
     availability:
       pet.status === 'adopted'
@@ -56,6 +59,7 @@ export function adaptPet(pet) {
         : MODERATION.PENDING,
     isApprovedByAdmin: Boolean(pet.isApprovedByAdmin),
     isHidden: Boolean(pet.isHidden),
+    aiReview: pet.aiReview ?? null,
     favoritesCount: pet.favoritesCount ?? 0,
     isFavorite: Boolean(pet.isFavorite),
     createdAt: pet.createdAt,
@@ -74,6 +78,7 @@ const defaultPetsValue = {
   setModeration: async () => {},
   setAvailability: async () => {},
   fetchPets: async () => ({ pets: [], page: 1, limit: 50, total: 0, totalPages: 0 }),
+  ensurePublicPets: async () => ({ pets: [], page: 1, limit: 50, total: 0, totalPages: 0 }),
   fetchMyPets: async () => [],
   fetchAdminPets: async () => [],
 };
@@ -82,6 +87,8 @@ export function PetsProvider({ children }) {
   const [pets, setPets] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const scopeRef = useRef(null);
+  const publicInFlightRef = useRef(null);
 
   const upsertPet = useCallback((adapted) => {
     if (!adapted) return;
@@ -95,26 +102,48 @@ export function PetsProvider({ children }) {
   }, []);
 
   const fetchPets = useCallback(async (params = {}) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const cleanParams = Object.fromEntries(
-        Object.entries({ limit: 50, ...params }).filter(([, v]) => v !== '' && v != null)
-      );
-      const query = new URLSearchParams(cleanParams).toString();
-      const data = await get(`/pets${query ? `?${query}` : ''}`);
-      const pageData = data.data ?? {};
-      const adapted = (pageData.pets ?? []).map(adaptPet);
-      setPets(adapted);
-      return { ...pageData, pets: adapted };
-    } catch (err) {
-      setError(err.message);
-      setPets([]);
-      throw err;
-    } finally {
-      setLoading(false);
+    const isDefaultPublicQuery = Object.keys(params).length === 0;
+    if (isDefaultPublicQuery && publicInFlightRef.current) {
+      return publicInFlightRef.current;
     }
+
+    const request = (async () => {
+      setLoading(true);
+      setError(null);
+      scopeRef.current = 'public';
+      try {
+        const cleanParams = Object.fromEntries(
+          Object.entries({ limit: 50, ...params }).filter(([, v]) => v !== '' && v != null)
+        );
+        const query = new URLSearchParams(cleanParams).toString();
+        const data = await get(`/pets${query ? `?${query}` : ''}`);
+        const pageData = data.data ?? {};
+        const adapted = (pageData.pets ?? []).map(adaptPet);
+        setPets(adapted);
+        return { ...pageData, pets: adapted };
+      } catch (err) {
+        scopeRef.current = null;
+        setError(err.message);
+        setPets([]);
+        throw err;
+      } finally {
+        if (isDefaultPublicQuery) {
+          publicInFlightRef.current = null;
+        }
+        setLoading(false);
+      }
+    })();
+
+    if (isDefaultPublicQuery) {
+      publicInFlightRef.current = request;
+    }
+    return request;
   }, []);
+
+  const ensurePublicPets = useCallback(async () => {
+    if (scopeRef.current === 'public') return null;
+    return fetchPets();
+  }, [fetchPets]);
 
   const publicPets = useMemo(
     () => pets.filter((pet) => pet.moderationStatus === MODERATION.APPROVED),
@@ -189,12 +218,14 @@ export function PetsProvider({ children }) {
   const fetchMyPets = useCallback(async () => {
     setLoading(true);
     setError(null);
+    scopeRef.current = 'mine';
     try {
       const data = await get('/pets/mine');
       const adapted = (data.data ?? []).map(adaptPet);
       setPets(adapted);
       return adapted;
     } catch (err) {
+      scopeRef.current = null;
       setError(err.message);
       setPets([]);
       throw err;
@@ -206,12 +237,14 @@ export function PetsProvider({ children }) {
   const fetchAdminPets = useCallback(async () => {
     setLoading(true);
     setError(null);
+    scopeRef.current = 'admin';
     try {
       const data = await get('/admin/pets');
       const adapted = (data.data ?? []).map(adaptPet);
       setPets(adapted);
       return adapted;
     } catch (err) {
+      scopeRef.current = null;
       setError(err.message);
       setPets([]);
       throw err;
@@ -221,8 +254,8 @@ export function PetsProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    fetchPets().catch(() => {});
-  }, [fetchPets]);
+    ensurePublicPets().catch(() => {});
+  }, [ensurePublicPets]);
 
   const value = useMemo(
     () => ({
@@ -237,6 +270,7 @@ export function PetsProvider({ children }) {
       setModeration,
       setAvailability,
       fetchPets,
+      ensurePublicPets,
       fetchMyPets,
       fetchAdminPets,
     }),
@@ -252,6 +286,7 @@ export function PetsProvider({ children }) {
       setModeration,
       setAvailability,
       fetchPets,
+      ensurePublicPets,
       fetchMyPets,
       fetchAdminPets,
     ]

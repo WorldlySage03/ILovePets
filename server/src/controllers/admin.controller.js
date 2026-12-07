@@ -41,18 +41,23 @@ export async function getStats(req, res) {
   }
 }
 
+function formatAdminPet(pet) {
+  if (!pet) return pet;
+  const obj = typeof pet.toObject === 'function' ? pet.toObject() : pet;
+  return {
+    ...obj,
+    seller: obj.sellerOrShelterId?.name ? obj.sellerOrShelterId : undefined,
+    sellerOrShelterId: obj.sellerOrShelterId?._id ?? obj.sellerOrShelterId,
+  };
+}
+
 export async function listAdminPets(req, res) {
   try {
     const pets = await Pet.find()
-      .populate('sellerOrShelterId', 'name phone')
+      .populate('sellerOrShelterId', 'name phone email role isActive')
       .sort({ createdAt: -1 })
       .lean();
-    const mapped = pets.map((pet) => ({
-      ...pet,
-      seller: pet.sellerOrShelterId?.name ? pet.sellerOrShelterId : undefined,
-      sellerOrShelterId: pet.sellerOrShelterId?._id ?? pet.sellerOrShelterId,
-    }));
-    return res.json({ success: true, data: mapped });
+    return res.json({ success: true, data: pets.map(formatAdminPet) });
   } catch (error) {
     console.error('[admin.controller] listAdminPets error:', error.message);
     return res.status(500).json({
@@ -68,11 +73,13 @@ export async function approvePet(req, res) {
       req.params.id,
       { isApprovedByAdmin: true, isHidden: false },
       { new: true }
-    );
+    )
+      .populate('sellerOrShelterId', 'name phone email role isActive')
+      .lean();
     if (!pet) {
       return res.status(404).json({ success: false, message: 'Pet not found' });
     }
-    return res.json({ success: true, data: pet, message: 'Listing approved' });
+    return res.json({ success: true, data: formatAdminPet(pet), message: 'Listing approved' });
   } catch (error) {
     console.error('[admin.controller] approvePet error:', error.message);
     return res.status(500).json({ success: false, message: 'Failed to approve' });
@@ -85,11 +92,13 @@ export async function hidePet(req, res) {
       req.params.id,
       { isHidden: true },
       { new: true }
-    );
+    )
+      .populate('sellerOrShelterId', 'name phone email role isActive')
+      .lean();
     if (!pet) {
       return res.status(404).json({ success: false, message: 'Pet not found' });
     }
-    return res.json({ success: true, data: pet, message: 'Listing hidden' });
+    return res.json({ success: true, data: formatAdminPet(pet), message: 'Listing hidden' });
   } catch (error) {
     console.error('[admin.controller] hidePet error:', error.message);
     return res.status(500).json({ success: false, message: 'Failed to hide' });

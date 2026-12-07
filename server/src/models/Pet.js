@@ -73,6 +73,18 @@ const petSchema = new mongoose.Schema(
     },
     isApprovedByAdmin: { type: Boolean, default: false },
     isHidden: { type: Boolean, default: false },
+    aiReview: {
+      status: {
+        type: String,
+        enum: ['approved', 'flagged', 'skipped', 'error'],
+      },
+      confidence: { type: Number, min: 0, max: 1 },
+      reason: { type: String, trim: true, maxlength: 500 },
+      flags: [{ type: String, trim: true }],
+      provider: { type: String, trim: true },
+      model: { type: String, trim: true },
+      reviewedAt: { type: Date },
+    },
     favoritesCount: { type: Number, default: 0 },
   },
   { timestamps: true }
