@@ -22,17 +22,25 @@ import userReportRoutes from './routes/user-reports.routes.js';
 export function createApp() {
   const app = express();
 
+  // Trust Vercel / reverse proxy headers for express-rate-limit and client IP detection.
+  app.set('trust proxy', 1);
+
   // Security middleware
   app.use(helmet());
   app.use(
     cors({
       origin: (origin, callback) => {
+        const configuredOrigins = (env.CLIENT_ORIGIN || '')
+          .split(',')
+          .map((value) => value.trim().replace(/\/+$/, ''))
+          .filter(Boolean);
         const allowed = [
           'http://localhost:5173',
           'http://127.0.0.1:5173',
-          env.CLIENT_ORIGIN,
-        ].filter(Boolean);
-        if (!origin || allowed.includes(origin)) {
+          ...configuredOrigins,
+        ];
+        const normalizedOrigin = origin ? origin.replace(/\/+$/, '') : origin;
+        if (!normalizedOrigin || allowed.includes(normalizedOrigin)) {
           callback(null, true);
         } else {
           callback(new Error('Not allowed by CORS'));
@@ -46,6 +54,9 @@ export function createApp() {
   app.use('/api', generalLimiter);
 
   // Health check
+  app.get('/', (_req, res) => {
+    res.json({ success: true, message: 'ILovePets API is running' });
+  });
   app.get('/health', (_req, res) => {
     res.json({ success: true, message: 'ILovePets API is running' });
   });

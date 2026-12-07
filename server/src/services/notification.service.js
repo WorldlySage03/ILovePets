@@ -4,24 +4,29 @@ import { Notification } from '../models/Notification.js';
 let messaging;
 let messagingAvailable = false;
 
+let initMessagingPromise = null;
+
 /**
  * Initialize FCM messaging. Call this after Firebase Admin is initialized.
  * Returns true if messaging is available, false otherwise.
  */
-export function initMessaging() {
+export async function initMessaging() {
   if (messagingAvailable) return true;
-  try {
-    import('firebase-admin/messaging').then(({ getMessaging }) => {
-      messaging = getMessaging();
-      messagingAvailable = true;
-      console.log('[notification.service] FCM messaging initialized');
-    }).catch((error) => {
-      console.warn('[notification.service] FCM not available:', error.message);
-    });
-  } catch (error) {
-    console.warn('[notification.service] FCM not available:', error.message);
+  if (!initMessagingPromise) {
+    initMessagingPromise = import('firebase-admin/messaging')
+      .then(({ getMessaging }) => {
+        messaging = getMessaging();
+        messagingAvailable = true;
+        console.log('[notification.service] FCM messaging initialized');
+        return true;
+      })
+      .catch((error) => {
+        initMessagingPromise = null;
+        console.warn('[notification.service] FCM not available:', error.message);
+        return false;
+      });
   }
-  return messagingAvailable;
+  return initMessagingPromise;
 }
 
 /**
