@@ -4,6 +4,9 @@ A full-stack pet adoption, direct buy/sell marketplace, and street-animal rescue
 
 Built with **React 18 + Vite + Tailwind CSS** on the frontend and **Node.js + Express + MongoDB (Mongoose) + Firebase Admin** on the backend, enhanced with **Cloudinary** media uploads, **Geoapify + Leaflet** interactive maps, and **Google Gemini API** automated listing moderation.
 
+- **Live App:** https://i-love-pets.vercel.app
+- **API Health Check:** https://ilovepets-api.vercel.app/health
+
 ---
 
 ## Table of Contents
@@ -16,6 +19,7 @@ Built with **React 18 + Vite + Tailwind CSS** on the frontend and **Node.js + Ex
 6. [MongoDB Data Models](#mongodb-data-models)
 7. [Environment Configuration](#environment-configuration)
 8. [Running Locally](#running-locally)
+9. [Deploying to Vercel](#deploying-to-vercel)
 
 ---
 
@@ -97,6 +101,7 @@ ILovePets/
 ├── client/
 │   ├── index.html                        # Entry HTML & /favicon.png
 │   ├── package.json
+│   ├── vercel.json                       # SPA catch-all rewrite to /index.html
 │   ├── tailwind.config.js
 │   ├── vite.config.js                    # @/ path alias & Vite setup
 │   ├── public/
@@ -168,7 +173,10 @@ ILovePets/
 │                                         # AdminRescuePage, AdminUserReportsPage
 └── server/
     ├── package.json
+    ├── vercel.json                       # Vercel serverless routing config
     ├── .env.example
+    ├── api/
+    │   └── index.js                      # Vercel serverless entry point
     ├── scripts/
     │   ├── makeAdmin.js                  # CLI script to promote/create admin
     │   └── seed.js                       # Sample dataset seeder
@@ -222,7 +230,7 @@ ILovePets/
 
 ## Backend REST API Endpoints
 
-All endpoints are served under `/api` (plus `GET /health`).
+All endpoints are served under `/api` (plus `GET /` and `GET /health`).
 
 - **Auth (`/api/auth`):** `GET /test`, `POST /sync`, `POST /admin/register`
 - **Users (`/api/users`):** `GET /me`, `PATCH /me`, `DELETE /me/fcm-token`
@@ -340,3 +348,27 @@ Production build check:
 cd client
 npm run build      # Builds optimized bundle to client/dist/
 ```
+
+---
+
+## Deploying to Vercel
+
+This repository is structured to deploy as **two separate Vercel projects** from the same GitHub repository:
+
+### 1. Backend (`server/`)
+1. Import the repository in Vercel and set **Root Directory** to `server`.
+2. Set **Application Preset** to **Other** (matches `server/vercel.json`).
+3. Add all variables from `server/.env.example` in Vercel **Environment Variables**, with:
+   - `NODE_ENV=production`
+   - `CLIENT_ORIGIN=https://<your-frontend-domain>.vercel.app` (supports comma-separated origins)
+   - A private `ADMIN_SETUP_SECRET` for `/register/admin`
+4. Deploy and verify `GET /health`.
+
+### 2. Frontend (`client/`)
+1. Import the same repository as a second Vercel project and set **Root Directory** to `client` (**Framework Preset:** `Vite`).
+2. Add all variables from `client/.env.example`, setting `VITE_API_URL=https://<your-backend-domain>.vercel.app/api`.
+3. Deploy (and update `CLIENT_ORIGIN` + redeploy the backend if the frontend URL changed).
+
+### 3. External Service Settings
+- **Firebase Authentication → Settings → Authorized domains:** Add your frontend `.vercel.app` domain so Google Sign-In, email verification, and password reset work in production.
+- **MongoDB Atlas → Network Access:** Allow `0.0.0.0/0` so Vercel serverless functions can connect.
